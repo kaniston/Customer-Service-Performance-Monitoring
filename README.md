@@ -160,3 +160,33 @@ dotnet run
 - Sensitive configuration values should not be committed to GitHub.
 
 ## Project Status
+
+**Development in Progress**
+
+The project is being developed with a focus on secure authentication, employee management, performance monitoring, management analytics, and deployment readiness.
+
+## Future Enhancements
+
+- Advanced performance analytics.
+- Automated report generation.
+- Employee performance trends.
+- Interactive charts and visualizations.
+- Exportable management reports.
+- Cloud database integration.
+- Cloud application deployment.
+
+## Developer
+
+**Kaniston**  
+B.Sc. Computer Science  
+Loyola College
+
+---
+
+## License
+
+This project is currently developed for educational and internship purposes. All rights and usage permissions should be confirmed with the relevant project stakeholders before production or commercial use.
+
+---
+
+*Building smarter performance monitoring through data and technology.*
