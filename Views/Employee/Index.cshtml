@@ -1,0 +1,93 @@
+﻿@model IEnumerable<HyundaiPerformanceMonitoring.Models.ApplicationUser>
+
+@{
+    ViewData["Title"] = "Employee Management";
+}
+
+<div class="container mt-4">
+    <h2>Employee Management</h2>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">
+            @TempData["Success"]
+        </div>
+    }
+
+    <a asp-action="Create" class="btn btn-primary mb-3">
+        + Create Employee
+    </a>
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">
+            @TempData["Error"]
+        </div>
+    }
+    <table class="table table-bordered table-striped">
+        <thead>
+            <tr>
+                <th>Employee ID</th>
+                <th>Full Name</th>
+                <th>Email</th>
+                <th>Department</th>
+                <th>Status</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            @foreach (var employee in Model)
+            {
+                <tr>
+                    <td>@employee.EmployeeId</td>
+                    <td>@employee.FullName</td>
+                    <td>@employee.Email</td>
+                    <td>@employee.Department</td>
+                    <td>
+                        @(employee.IsActive ? "Active" : "Inactive")
+                    </td>
+                 
+                    <td>
+                        <a asp-action="Edit"
+                           asp-route-id="@employee.Id"
+                           class="btn btn-sm btn-warning">
+                            Edit
+                        </a>
+                        
+                        <a asp-action="ResetPassword"
+                           asp-route-id="@employee.Id"
+                           class="btn btn-sm btn-info">
+                            Reset Password
+                        </a>
+
+                        <form asp-action="ToggleStatus"
+                              asp-route-id="@employee.Id"
+                              method="post"
+                              style="display:inline">
+
+                            @Html.AntiForgeryToken()
+
+                            @if (employee.IsActive)
+                            {
+                                <button type="submit"
+                                        class="btn btn-sm btn-danger"
+                                        onclick="return confirm('Deactivate this employee?')">
+                                    Deactivate
+                                </button>
+                            }
+                            else
+                            {
+                                <button type="submit"
+                                        class="btn btn-sm btn-success"
+                                        onclick="return confirm('Reactivate this employee?')">
+                                    Activate
+                                </button>
+                            }
+                        </form>
+                    </td>
+
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

@@ -1,0 +1,241 @@
+﻿
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>@ViewData["Title"] - Hyundai Performance Monitoring</title>
+
+    <script type="importmap"></script>
+
+    <link rel="stylesheet"
+          href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+
+    <link rel="stylesheet"
+          href="~/css/site.css"
+          asp-append-version="true" />
+
+    <link rel="stylesheet"
+          href="~/HyundaiPerformanceMonitoring.styles.css"
+          asp-append-version="true" />
+</head>
+
+<body>
+
+    <header>
+        <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow mb-4">
+            <div class="container-fluid">
+
+                <!-- Brand -->
+                <a class="navbar-brand fw-bold"
+                   asp-controller="Home"
+                   asp-action="Index">
+                    HYUNDAI
+                    <span class="text-info">PERFORMANCE</span>
+                </a>
+
+                <!-- Mobile menu -->
+                <button class="navbar-toggler"
+                        type="button"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#mainNavbar"
+                        aria-controls="mainNavbar"
+                        aria-expanded="false"
+                        aria-label="Toggle navigation">
+
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+
+                <div class="collapse navbar-collapse" id="mainNavbar">
+
+                    <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+
+                        <!-- Home -->
+                        <li class="nav-item">
+                            <a class="nav-link"
+                               asp-controller="Home"
+                               asp-action="Index">
+                                Home
+                            </a>
+                        </li>
+
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <!-- Role-based Dashboard -->
+                            @if (User.IsInRole("Admin"))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link"
+                                       asp-controller="Dashboard"
+                                       asp-action="Admin">
+                                        Dashboard
+                                    </a>
+                                </li>
+                            }
+                            else if (User.IsInRole("Supervisor"))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link"
+                                       asp-controller="Dashboard"
+                                       asp-action="Supervisor">
+                                        Dashboard
+                                    </a>
+                                </li>
+                            }
+                            else if (User.IsInRole("User"))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link"
+                                       asp-controller="Dashboard"
+                                       asp-action="Employee">
+                                        Dashboard
+                                    </a>
+                                </li>
+                            }
+
+                            <!-- Service Performance -->
+                            <li class="nav-item">
+                                <a class="nav-link"
+                                   asp-controller="Production"
+                                   asp-action="Index">
+                                    Service Performance
+                                </a>
+                            </li>
+
+                            <!-- Performance Comparison -->
+                            <li class="nav-item">
+                                <a class="nav-link"
+                                   asp-controller="Performance"
+                                   asp-action="Index">
+                                    Performance Comparison
+                                </a>
+                            </li>
+
+                            <!-- Monthly Reports -->
+                            <li class="nav-item">
+                                <a class="nav-link"
+                                   asp-controller="Report"
+                                   asp-action="Index">
+                                    Monthly Reports
+                                </a>
+                            </li>
+
+                            <!-- Performance Alerts -->
+                            <li class="nav-item">
+                                <a class="nav-link"
+                                   asp-controller="Alert"
+                                   asp-action="Index">
+                                    Performance Alerts
+                                </a>
+                            </li>
+
+                            <!-- Add Service Record -->
+                            @if (User.IsInRole("Admin") ||
+                                 User.IsInRole("Supervisor"))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link"
+                                       asp-controller="Production"
+                                       asp-action="Create">
+                                        Add Service Record
+                                    </a>
+                                </li>
+                            }
+
+                            <!-- Employee Management -->
+                            @if (User.IsInRole("Admin"))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link"
+                                       asp-controller="Employee"
+                                       asp-action="Index">
+                                        Employee Management
+                                    </a>
+                                </li>
+                            }
+                        }
+
+                        <!-- Privacy -->
+                        <li class="nav-item">
+                            <a class="nav-link"
+                               asp-controller="Home"
+                               asp-action="Privacy">
+                                Privacy
+                            </a>
+                        </li>
+
+                    </ul>
+
+                    <!-- Account section -->
+                    <ul class="navbar-nav ms-auto align-items-lg-center">
+
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <li class="nav-item">
+                                <span class="navbar-text text-light me-lg-3">
+                                    Welcome, @User.Identity.Name
+                                </span>
+                            </li>
+
+                            <li class="nav-item mt-2 mt-lg-0">
+                                <form asp-controller="Account"
+                                      asp-action="Logout"
+                                      method="post">
+
+                                    @Html.AntiForgeryToken()
+
+                                    <button type="submit"
+                                            class="btn btn-outline-light btn-sm">
+                                        Logout
+                                    </button>
+
+                                </form>
+                            </li>
+                        }
+                        else
+                        {
+                            <li class="nav-item">
+                                <a class="btn btn-info btn-sm"
+                                   asp-controller="Account"
+                                   asp-action="Login">
+                                    Employee Login
+                                </a>
+                            </li>
+                        }
+
+                    </ul>
+
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <!-- Main content -->
+    <div class="container-fluid px-3 px-md-4">
+
+        <main role="main" class="pb-4">
+            @RenderBody()
+        </main>
+
+    </div>
+
+    <!-- Footer -->
+    <footer class="border-top bg-light text-muted py-3 mt-4">
+        <div class="container text-center">
+            &copy; 2026 Hyundai Customer Service Performance Monitoring
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script src="~/js/site.js"
+            asp-append-version="true"></script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+
+</body>
+</html>

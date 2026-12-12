@@ -1,0 +1,405 @@
+﻿@model List<HyundaiPerformanceMonitoring.Models.EmployeePerformanceComparisonViewModel>
+
+@{
+    ViewData["Title"] = "Employee Performance Comparison";
+
+    var employeeCount = ViewBag.EmployeeCount ?? 0;
+    var averageEfficiency = ViewBag.AverageEfficiency ?? 0;
+    var topPerformer = ViewBag.TopPerformer ?? "No Data";
+    bool isPersonalView = ViewBag.IsPersonalView ?? false;
+
+    var fromDate = ViewBag.FromDate as string ?? "";
+    var toDate = ViewBag.ToDate as string ?? "";
+    var filterError = ViewBag.FilterError as string;
+}
+
+<style>
+    .performance-page {
+        padding: 20px 0 40px;
+    }
+
+    .page-heading {
+        color: #102a43;
+        font-weight: 800;
+    }
+
+    .page-subtitle {
+        color: #718096;
+    }
+
+    .metric-card {
+        background: #fff;
+        border: 1px solid #e5eaf0;
+        border-radius: 14px;
+        padding: 22px;
+        height: 100%;
+        box-shadow: 0 4px 14px rgba(15, 35, 60, 0.04);
+    }
+
+    .metric-label {
+        color: #718096;
+        font-size: 13px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: .5px;
+    }
+
+    .metric-value {
+        color: #102a43;
+        font-size: 27px;
+        font-weight: 800;
+        margin-top: 8px;
+    }
+
+    .section-card {
+        background: #fff;
+        border: 1px solid #e5eaf0;
+        border-radius: 14px;
+        padding: 22px;
+        margin-top: 24px;
+        box-shadow: 0 4px 14px rgba(15, 35, 60, 0.04);
+    }
+
+    .section-title {
+        color: #102a43;
+        font-weight: 750;
+    }
+
+    .table thead th {
+        background: #f1f5f9;
+        color: #475569;
+        font-size: 12px;
+        text-transform: uppercase;
+        white-space: nowrap;
+        padding: 14px;
+    }
+
+    .table tbody td {
+        padding: 14px;
+        vertical-align: middle;
+        color: #334155;
+    }
+
+    .efficiency-bar {
+        height: 9px;
+        min-width: 70px;
+        background: #e8edf3;
+        border-radius: 20px;
+        overflow: hidden;
+    }
+
+    .efficiency-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #0d6efd, #06b6d4);
+        border-radius: 20px;
+    }
+
+    .rank-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: #eaf2ff;
+        color: #1455a3;
+        font-weight: 800;
+    }
+
+    .filter-card {
+        background: #fff;
+        border: 1px solid #e5eaf0;
+        border-radius: 14px;
+        padding: 20px;
+        margin-top: 24px;
+    }
+
+    .table-responsive {
+        border-radius: 10px;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 45px 15px;
+        color: #718096;
+    }
+
+    @@media print {
+        .no-print, nav, footer {
+            display: none !important;
+        }
+
+        .section-card, .metric-card {
+            box-shadow: none;
+            break-inside: avoid;
+        }
+
+        body {
+            background: white !important;
+        }
+    }
+</style>
+
+<div class="container-fluid performance-page">
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="page-heading">Employee Performance Comparison</h2>
+            <p class="page-subtitle mb-0">
+                Compare employee efficiency, productivity and service quality.
+            </p>
+        </div>
+
+        <div class="no-print mt-3 mt-md-0">
+            <button type="button" class="btn btn-outline-secondary"
+                    onclick="window.print()">
+                Print Report
+            </button>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(filterError))
+    {
+        <div class="alert alert-danger">
+            @filterError
+        </div>
+    }
+
+    <!-- Summary Cards -->
+    <div class="row g-3">
+
+        <div class="col-12 col-md-6 col-xl-4">
+            <div class="metric-card">
+                <div class="metric-label">
+                    @(isPersonalView ? "Your Records" : "Employees Compared")
+                </div>
+                <div class="metric-value">@employeeCount</div>
+                <small class="text-muted">Based on selected date range</small>
+            </div>
+        </div>
+
+        <div class="col-12 col-md-6 col-xl-4">
+            <div class="metric-card">
+                <div class="metric-label">Average Service Efficiency</div>
+                <div class="metric-value">@averageEfficiency%</div>
+                <small class="text-muted">OEE-inspired service metric</small>
+            </div>
+        </div>
+
+        @if (!isPersonalView)
+        {
+            <div class="col-12 col-md-6 col-xl-4">
+                <div class="metric-card">
+                    <div class="metric-label">Top Performer</div>
+                    <div class="metric-value" style="font-size:21px">
+                        @topPerformer
+                    </div>
+                    <small class="text-muted">Highest service efficiency</small>
+                </div>
+            </div>
+        }
+
+    </div>
+
+    <!-- Date Filter -->
+    <div class="filter-card no-print">
+        <h5 class="section-title mb-3">Filter Performance Period</h5>
+
+        <form asp-controller="Performance"
+              asp-action="Index"
+              method="get">
+
+            <div class="row g-3 align-items-end">
+
+                <div class="col-12 col-md-4">
+                    <label class="form-label">From Date</label>
+                    <input type="date"
+                           name="fromDate"
+                           value="@fromDate"
+                           class="form-control" />
+                </div>
+
+                <div class="col-12 col-md-4">
+                    <label class="form-label">To Date</label>
+                    <input type="date"
+                           name="toDate"
+                           value="@toDate"
+                           class="form-control" />
+                </div>
+
+                <div class="col-12 col-md-4">
+                    <button type="submit" class="btn btn-primary me-2">
+                        Apply Filter
+                    </button>
+
+                    <a asp-controller="Performance"
+                       asp-action="Index"
+                       class="btn btn-outline-secondary">
+                        Clear
+                    </a>
+                </div>
+
+            </div>
+        </form>
+    </div>
+
+    <!-- Employee Performance Table -->
+    <div class="section-card">
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+            <div>
+                <h5 class="section-title mb-1">
+                    @(isPersonalView ? "Your Performance Details" : "Employee Rankings")
+                </h5>
+
+                <small class="text-muted">
+                    Employees are ordered by service efficiency.
+                </small>
+            </div>
+        </div>
+
+        @if (Model != null && Model.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+
+                    <thead>
+                        <tr>
+                            @if (!isPersonalView)
+                            {
+                                <th>Rank</th>
+                            }
+                            <th>Employee</th>
+                            <th>Department</th>
+                            <th>Records</th>
+                            <th>Requests</th>
+                            <th>Completed</th>
+                            <th>Pending</th>
+                            <th>Availability</th>
+                            <th>Productivity</th>
+                            <th>Performance</th>
+                            <th>Quality</th>
+                            <th>Efficiency</th>
+                            <th>Customer Rating</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var employee in Model)
+                        {
+                            <tr>
+                                @if (!isPersonalView)
+                                {
+                                    <td>
+                                        <span class="rank-badge">
+                                            @employee.Rank
+                                        </span>
+                                    </td>
+                                }
+
+                                <td>
+                                    <strong>@employee.EmployeeName</strong>
+                                    <br />
+                                    <small class="text-muted">
+                                        @employee.EmployeeId
+                                    </small>
+                                </td>
+
+                                <td>@employee.Department</td>
+
+                                <td>@employee.TotalRecords</td>
+
+                                <td>@employee.TotalRequests</td>
+
+                                <td class="text-success fw-bold">
+                                    @employee.CompletedRequests
+                                </td>
+
+                                <td class="text-danger">
+                                    @employee.PendingRequests
+                                </td>
+
+                                <td>@employee.Availability.ToString("0.00")%</td>
+
+                                <td>@employee.Productivity.ToString("0.00")%</td>
+
+                                <td>@employee.Performance.ToString("0.00")%</td>
+
+                                <td>@employee.Quality.ToString("0.00")%</td>
+
+                                <td style="min-width:145px">
+                                    <strong>
+                                        @employee.ServiceEfficiency.ToString("0.00")%
+                                    </strong>
+
+                                    <div class="efficiency-bar mt-2">
+                                        <div class="efficiency-fill"
+                                             style="width:@(Math.Clamp(employee.ServiceEfficiency, 0m, 100m))%">
+                                        </div>
+                                    </div>
+                                </td>
+
+                                <td>
+                                    @employee.CustomerSatisfaction.ToString("0.00") / 5
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="empty-state">
+                <h5>No Performance Records Found</h5>
+                <p class="mb-0">
+                    No service records are available for the selected period.
+                </p>
+            </div>
+        }
+
+    </div>
+
+    <!-- Calculation Information -->
+    <div class="section-card">
+        <h5 class="section-title">Performance Calculation Method</h5>
+
+        <p class="text-muted">
+            Service Efficiency is an adapted, OEE-inspired metric for customer
+            service operations. It combines Availability, Performance and Quality.
+            It is not the standard manufacturing OEE formula.
+        </p>
+
+        <div class="row g-3">
+            <div class="col-12 col-md-6 col-lg-3">
+                <strong>Availability</strong>
+                <p class="text-muted small mb-0">
+                    (Working Hours - Downtime Hours) / Working Hours × 100
+                </p>
+            </div>
+
+            <div class="col-12 col-md-6 col-lg-3">
+                <strong>Productivity</strong>
+                <p class="text-muted small mb-0">
+                    Productive Hours / Working Hours × 100
+                </p>
+            </div>
+
+            <div class="col-12 col-md-6 col-lg-3">
+                <strong>Performance</strong>
+                <p class="text-muted small mb-0">
+                    Completed Requests / Target Requests × 100
+                </p>
+            </div>
+
+            <div class="col-12 col-md-6 col-lg-3">
+                <strong>Quality</strong>
+                <p class="text-muted small mb-0">
+                    (Completed Requests - Rework) / Completed Requests × 100
+                </p>
+            </div>
+        </div>
+    </div>
+
+</div>

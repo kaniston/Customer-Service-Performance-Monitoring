@@ -1,0 +1,285 @@
+﻿@{
+    ViewData["Title"] = "Home";
+}
+
+<!-- Hero Section -->
+<div class="p-4 p-md-5 mb-4 rounded-4 text-white shadow"
+     style="background: linear-gradient(120deg, #101d35, #173d68, #087e9b);">
+
+    <div class="row align-items-center">
+
+        <div class="col-lg-8">
+
+            <span class="badge bg-info text-dark mb-3">
+                HYUNDAI PERFORMANCE SYSTEM
+            </span>
+
+            <h1 class="display-5 fw-bold mb-3">
+                Customer Service
+                <span class="text-info">Performance Monitoring</span>
+            </h1>
+
+            <p class="lead mb-4">
+                A centralized platform to monitor employee performance,
+                analyze customer service operations, track request completion
+                and improve service quality through meaningful insights.
+            </p>
+
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                if (User.IsInRole("Admin"))
+                {
+                    <a asp-controller="Dashboard"
+                       asp-action="Admin"
+                       class="btn btn-info btn-lg fw-semibold me-2 mb-2">
+                        Open Dashboard
+                    </a>
+                }
+                else if (User.IsInRole("Supervisor"))
+                {
+                    <a asp-controller="Dashboard"
+                       asp-action="Supervisor"
+                       class="btn btn-info btn-lg fw-semibold me-2 mb-2">
+                        Open Dashboard
+                    </a>
+                }
+                else if (User.IsInRole("User"))
+                {
+                    <a asp-controller="Dashboard"
+                       asp-action="Employee"
+                       class="btn btn-info btn-lg fw-semibold me-2 mb-2">
+                        My Dashboard
+                    </a>
+                }
+
+                <a asp-controller="Production"
+                   asp-action="Index"
+                   class="btn btn-outline-light btn-lg mb-2">
+                    View Performance
+                </a>
+            }
+            else
+            {
+                <a asp-controller="Account"
+                   asp-action="Login"
+                   class="btn btn-info btn-lg fw-semibold">
+                    Employee Login
+                </a>
+            }
+
+        </div>
+
+        <div class="col-lg-4 text-center mt-4 mt-lg-0">
+            <div class="rounded-4 p-4"
+                 style="background: rgba(255,255,255,0.10);">
+
+                <div class="display-1 fw-bold text-info">
+                    H
+                </div>
+
+                <h4 class="fw-bold">HYUNDAI</h4>
+
+                <p class="mb-0 text-light">
+                    Excellence in Customer Service
+                </p>
+
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- Introduction -->
+<div class="text-center my-5">
+
+    <h2 class="fw-bold">One Platform. Complete Performance Visibility.</h2>
+
+    <p class="text-muted mx-auto" style="max-width: 750px;">
+        Monitor operational efficiency, measure service quality and
+        understand employee performance through a unified reporting system.
+    </p>
+
+</div>
+
+<!-- Features -->
+<div class="row g-4 mb-5">
+
+    <div class="col-md-6 col-lg-4">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body p-4">
+
+                <div class="display-6 text-primary mb-3">
+                    &#9638;
+                </div>
+
+                <h5 class="fw-bold">Performance Analytics</h5>
+
+                <p class="text-muted mb-0">
+                    Analyze service efficiency, availability, productivity
+                    and quality using performance indicators.
+                </p>
+
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-lg-4">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body p-4">
+
+                <div class="display-6 text-success mb-3">
+                    &#10003;
+                </div>
+
+                <h5 class="fw-bold">Request Monitoring</h5>
+
+                <p class="text-muted mb-0">
+                    Track total customer requests, completed requests,
+                    pending requests and rework.
+                </p>
+
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-lg-4">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body p-4">
+
+                <div class="display-6 text-info mb-3">
+                    &#9733;
+                </div>
+
+                <h5 class="fw-bold">Customer Satisfaction</h5>
+
+                <p class="text-muted mb-0">
+                    Monitor customer satisfaction scores and identify
+                    opportunities to improve service quality.
+                </p>
+
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-lg-4">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body p-4">
+
+                <div class="display-6 text-warning mb-3">
+                    &#9632;
+                </div>
+
+                <h5 class="fw-bold">Employee Management</h5>
+
+                <p class="text-muted mb-0">
+                    Manage employee accounts, roles, departments
+                    and access permissions.
+                </p>
+
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-lg-4">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body p-4">
+
+                <div class="display-6 text-danger mb-3">
+                    &#8593;
+                </div>
+
+                <h5 class="fw-bold">Operational Insights</h5>
+
+                <p class="text-muted mb-0">
+                    Compare employee performance and review daily
+                    service trends to support better decisions.
+                </p>
+
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-lg-4">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body p-4">
+
+                <div class="display-6 text-secondary mb-3">
+                    &#128274;
+                </div>
+
+                <h5 class="fw-bold">Secure Role-Based Access</h5>
+
+                <p class="text-muted mb-0">
+                    Provide separate access for administrators,
+                    supervisors and employees.
+                </p>
+
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Quick Navigation -->
+<div class="card border-0 shadow-sm rounded-4 mb-4">
+    <div class="card-body p-4">
+
+        <h4 class="fw-bold mb-3">Quick Navigation</h4>
+
+        <div class="row g-3">
+
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <div class="col-md-6 col-lg-4">
+                    <a asp-controller="Production"
+                       asp-action="Index"
+                       class="btn btn-outline-primary w-100 py-3">
+                        Service Performance
+                    </a>
+                </div>
+
+                @if (User.IsInRole("Admin") || User.IsInRole("Supervisor"))
+                {
+                    <div class="col-md-6 col-lg-4">
+                        <a asp-controller="Production"
+                           asp-action="Create"
+                           class="btn btn-outline-success w-100 py-3">
+                            Add Service Record
+                        </a>
+                    </div>
+                }
+
+                @if (User.IsInRole("Admin"))
+                {
+                    <div class="col-md-6 col-lg-4">
+                        <a asp-controller="Employee"
+                           asp-action="Index"
+                           class="btn btn-outline-dark w-100 py-3">
+                            Employee Management
+                        </a>
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="col-md-6">
+                    <a asp-controller="Account"
+                       asp-action="Login"
+                       class="btn btn-outline-primary w-100 py-3">
+                        Employee Login
+                    </a>
+                </div>
+            }
+
+        </div>
+
+    </div>
+</div>
+
+<!-- Footer Message -->
+<div class="text-center py-4">
+    <h5 class="fw-bold">Driving Better Service Performance</h5>
+    <p class="text-muted mb-0">
+        Hyundai Customer Service Performance Monitoring System
+    </p>
+</div>

@@ -1,0 +1,399 @@
+﻿@model IEnumerable<HyundaiPerformanceMonitoring.Models.PerformanceAlertViewModel>
+
+@{
+    ViewData["Title"] = "Performance Alerts";
+
+    var alerts = Model?.ToList() ?? new List<HyundaiPerformanceMonitoring.Models.PerformanceAlertViewModel>();
+
+    int totalAlerts = ViewBag.AlertCount ?? 0;
+    int criticalAlerts = ViewBag.CriticalCount ?? 0;
+    int warningAlerts = ViewBag.WarningCount ?? 0;
+
+    string fromDate = ViewBag.FromDate ?? "";
+    string toDate = ViewBag.ToDate ?? "";
+}
+
+<style>
+    .alert-header {
+        background: linear-gradient(120deg, #10243e, #174f80);
+        color: white;
+        padding: 28px;
+        border-radius: 14px;
+        margin-bottom: 25px;
+    }
+
+    .summary-card {
+        border: none;
+        border-radius: 12px;
+        padding: 22px;
+        height: 100%;
+        box-shadow: 0 3px 12px rgba(0,0,0,0.06);
+    }
+
+    .summary-number {
+        font-size: 30px;
+        font-weight: 700;
+        margin-bottom: 5px;
+    }
+
+    .summary-label {
+        color: #6c757d;
+        font-size: 14px;
+    }
+
+    .alert-table-card {
+        border: none;
+        border-radius: 12px;
+        box-shadow: 0 3px 15px rgba(0,0,0,0.06);
+        overflow: hidden;
+    }
+
+        .alert-table-card .table {
+            margin-bottom: 0;
+        }
+
+        .alert-table-card th {
+            background: #f1f4f8;
+            color: #344054;
+            white-space: nowrap;
+            font-size: 13px;
+            padding: 14px;
+        }
+
+        .alert-table-card td {
+            padding: 14px;
+            vertical-align: middle;
+            font-size: 14px;
+        }
+
+    .severity-badge {
+        padding: 7px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 700;
+        display: inline-block;
+    }
+
+    .critical {
+        background: #fde2e2;
+        color: #b42318;
+    }
+
+    .warning {
+        background: #fff0cc;
+        color: #946200;
+    }
+
+    .alert-icon {
+        width: 44px;
+        height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 10px;
+        font-size: 20px;
+    }
+
+    .filter-card {
+        background: white;
+        border: 1px solid #e9ecef;
+        border-radius: 12px;
+        padding: 20px;
+        margin-bottom: 22px;
+    }
+
+    .empty-state {
+        padding: 55px 20px;
+        text-align: center;
+    }
+
+    .empty-state-icon {
+        font-size: 45px;
+        color: #198754;
+        margin-bottom: 15px;
+    }
+
+    @@media (max-width: 768px) {
+        .alert-header {
+            padding: 20px;
+        }
+
+        .summary-number {
+            font-size: 25px;
+        }
+    }
+</style>
+
+<!-- Page Header -->
+<div class="alert-header">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <h2 class="fw-bold mb-2">Performance Alerts</h2>
+            <p class="mb-0 text-white-50">
+                Monitor service performance issues and identify areas requiring attention.
+            </p>
+        </div>
+
+        <div>
+            <span class="badge bg-light text-dark px-3 py-2">
+                <i class="bi bi-shield-check"></i>
+                Role-Based Monitoring
+            </span>
+        </div>
+    </div>
+</div>
+
+<!-- Summary Cards -->
+<div class="row g-3 mb-4">
+
+    <div class="col-md-4">
+        <div class="summary-card bg-white">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="summary-label">Total Alerts</div>
+                    <div class="summary-number text-primary">
+                        @totalAlerts
+                    </div>
+                </div>
+
+                <div class="alert-icon bg-primary-subtle text-primary">
+                    <i class="bi bi-bell"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="summary-card bg-white">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="summary-label">Critical Alerts</div>
+                    <div class="summary-number text-danger">
+                        @criticalAlerts
+                    </div>
+                </div>
+
+                <div class="alert-icon bg-danger-subtle text-danger">
+                    <i class="bi bi-exclamation-triangle"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="summary-card bg-white">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="summary-label">Warning Alerts</div>
+                    <div class="summary-number text-warning">
+                        @warningAlerts
+                    </div>
+                </div>
+
+                <div class="alert-icon bg-warning-subtle text-warning">
+                    <i class="bi bi-exclamation-circle"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Date Filter -->
+<div class="filter-card">
+    <h5 class="fw-bold mb-3">
+        <i class="bi bi-funnel"></i>
+        Filter Alerts
+    </h5>
+
+    <form asp-controller="Alert"
+          asp-action="Index"
+          method="get">
+
+        <div class="row g-3 align-items-end">
+
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">From Date</label>
+                <input type="date"
+                       name="fromDate"
+                       class="form-control"
+                       value="@fromDate" />
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">To Date</label>
+                <input type="date"
+                       name="toDate"
+                       class="form-control"
+                       value="@toDate" />
+            </div>
+
+            <div class="col-md-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-search"></i>
+                    Apply Filter
+                </button>
+
+                <a asp-controller="Alert"
+                   asp-action="Index"
+                   class="btn btn-outline-secondary">
+                    Reset
+                </a>
+            </div>
+
+        </div>
+    </form>
+
+    @if (ViewBag.FilterError != null)
+    {
+        <div class="alert alert-danger mt-3 mb-0">
+            @ViewBag.FilterError
+        </div>
+    }
+</div>
+
+<!-- Alert Details -->
+<div class="card alert-table-card">
+
+    <div class="card-header bg-white py-3">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <h5 class="fw-bold mb-0">Alert Details</h5>
+
+            <span class="text-muted small">
+                @totalAlerts alert(s) found
+            </span>
+        </div>
+    </div>
+
+    @if (!alerts.Any())
+    {
+        <div class="empty-state">
+            <div class="empty-state-icon">
+                <i class="bi bi-check-circle"></i>
+            </div>
+
+            <h5 class="fw-bold">No Performance Alerts</h5>
+
+            <p class="text-muted mb-0">
+                No records have triggered the configured performance thresholds
+                for the selected period.
+            </p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+
+                <thead>
+                    <tr>
+                        <th>Severity</th>
+                        <th>Employee</th>
+                        <th>Department</th>
+                        <th>Service Date</th>
+                        <th>Alert Type</th>
+                        <th>Actual Value</th>
+                        <th>Threshold</th>
+                        <th>Details</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var alert in alerts)
+                    {
+                        <tr>
+                            <td>
+                                @if (alert.Severity == "Critical")
+                                {
+                                    <span class="severity-badge critical">
+                                        <i class="bi bi-exclamation-triangle-fill"></i>
+                                        Critical
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="severity-badge warning">
+                                        <i class="bi bi-exclamation-circle-fill"></i>
+                                        Warning
+                                    </span>
+                                }
+                            </td>
+
+                            <td>
+                                <div class="fw-semibold">
+                                    @alert.EmployeeName
+                                </div>
+                                <small class="text-muted">
+                                    ID: @alert.EmployeeId
+                                </small>
+                            </td>
+
+                            <td>@alert.Department</td>
+
+                            <td>
+                                @alert.ServiceDate.ToString("dd MMM yyyy")
+                            </td>
+
+                            <td>
+                                <span class="fw-semibold">
+                                    @alert.AlertType
+                                </span>
+                            </td>
+
+                            <td>
+                                <span class="fw-bold">
+                                    @alert.ActualValue.ToString("0.##")
+                                    @if (alert.AlertType == "Low Customer Satisfaction")
+                                    {
+                                        <text>/ 5</text>
+                                    }
+                                    else if (alert.AlertType != "High Pending Requests")
+                                    {
+                                        <text>%</text>
+                                    }
+                                </span>
+                            </td>
+
+                            <td>
+                                @alert.ThresholdValue.ToString("0.##")
+                                @if (alert.AlertType == "Low Customer Satisfaction")
+                                {
+                                    <text>/ 5</text>
+                                }
+                                else if (alert.AlertType != "High Pending Requests")
+                                {
+                                    <text>%</text>
+                                }
+                            </td>
+
+                            <td>
+                                <span title="@alert.Message">
+                                    @alert.Message
+                                </span>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+
+            </table>
+        </div>
+    }
+
+</div>
+
+<!-- Footer Information -->
+<div class="text-muted small mt-3">
+    <i class="bi bi-info-circle"></i>
+    Alerts are calculated from recorded service performance using the
+    currently configured thresholds. They are monitoring indicators,
+    not automatic employee evaluations.
+</div>
+
+<div class="mt-4">
+    <a asp-controller="Home"
+       asp-action="Index"
+       class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i>
+        Back to Home
+    </a>
+</div>

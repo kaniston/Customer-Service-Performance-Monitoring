@@ -1,0 +1,1135 @@
+﻿@model IEnumerable<HyundaiPerformanceMonitoring.Models.ProductionRecord>
+
+@{
+    ViewData["Title"] = "Customer Service Performance";
+
+    var records = Model.ToList();
+
+    // Request calculations
+    var totalRequests = records.Sum(r => r.TotalRequests);
+    var completedRequests = records.Sum(r => r.CompletedRequests);
+    var pendingRequests = records.Sum(r => r.PendingRequests);
+
+    var completionRate = totalRequests > 0
+        ? (decimal)completedRequests / totalRequests * 100
+        : 0m;
+
+    // Employee performance calculations
+    var employeeStats = records
+        .Where(r => r.Employee != null)
+        .GroupBy(r => r.EmployeeUserId)
+        .Select(g => new
+        {
+            Name = g.First().Employee!.FullName,
+            EmployeeId = g.First().Employee!.EmployeeId,
+            Department = g.First().Employee!.Department,
+            Records = g.Count(),
+            Completed = g.Sum(r => r.CompletedRequests),
+            OEE = g.Average(r => r.OEE),
+            Satisfaction = g.Average(r => r.CustomerSatisfaction)
+        })
+        .OrderByDescending(x => x.OEE)
+        .ToList();
+
+    // Monthly trends - chronological order
+    var monthlyStats = records
+        .GroupBy(r => new
+        {
+            r.ServiceDate.Year,
+            r.ServiceDate.Month
+        })
+        .Select(g => new
+        {
+            SortDate = new DateTime(g.Key.Year, g.Key.Month, 1),
+
+            Month = new DateTime(
+                g.Key.Year,
+                g.Key.Month,
+                1
+            ).ToString("MMM yyyy"),
+
+            Total = g.Sum(r => r.TotalRequests),
+            Completed = g.Sum(r => r.CompletedRequests),
+            OEE = g.Average(r => r.OEE)
+        })
+        .OrderBy(x => x.SortDate)
+        .ToList();
+
+    // Latest month and previous month
+    var latestMonth = monthlyStats.LastOrDefault();
+
+    var previousMonth = monthlyStats.Count > 1
+        ? monthlyStats[monthlyStats.Count - 2]
+        : null;
+
+    // Month-on-month changes
+    var requestChange = previousMonth != null &&
+                        previousMonth.Total > 0
+        ? (decimal)(latestMonth!.Total - previousMonth.Total)
+            / previousMonth.Total * 100
+        : 0m;
+
+    var completionChange = previousMonth != null
+        ? latestMonth!.Completed - previousMonth.Completed
+        : 0;
+
+    var oeeChange = previousMonth != null
+        ? latestMonth!.OEE - previousMonth.OEE
+        : 0m;
+
+    // Chart scaling
+    var maxMonthlyRequests = Math.Max(
+        1,
+        monthlyStats.Select(x => x.Total).DefaultIfEmpty(1).Max()
+    );
+
+    var maxEmployeeOEE = Math.Max(
+        1,
+        employeeStats.Select(x => x.OEE).DefaultIfEmpty(1).Max()
+    );
+
+    // Average efficiency indicators
+    var averageOEE = records.Count > 0
+        ? records.Average(r => r.OEE)
+        : 0m;
+
+    var averageAvailability = records.Count > 0
+        ? records.Average(r => r.Availability)
+        : 0m;
+
+    var averageProductivity = records.Count > 0
+        ? records.Average(r => r.Productivity)
+        : 0m;
+
+    var averageQuality = records.Count > 0
+        ? records.Average(r => r.Quality)
+        : 0m;
+
+    var averageSatisfaction = records.Count > 0
+        ? records.Average(r => r.CustomerSatisfaction)
+        : 0m;
+
+    // Date filter values
+    var fromDateValue = ViewBag.FromDate as string ?? "";
+    var toDateValue = ViewBag.ToDate as string ?? "";
+
+    var hasDateFilter =
+        !string.IsNullOrWhiteSpace(fromDateValue) ||
+        !string.IsNullOrWhiteSpace(toDateValue);
+}
+
+<style>
+
+    .analytics-card {
+        border: none;
+        border-radius: 12px;
+        box-shadow: 0 3px 12px rgba(0,0,0,0.06);
+        height: 100%;
+    }
+
+        .analytics-card .card-body {
+            padding: 22px;
+        }
+
+    .metric-label {
+        color: #6c757d;
+        font-size: 14px;
+        margin-bottom: 8px;
+    }
+
+    .metric-value {
+        font-size: 27px;
+        font-weight: 700;
+        margin-bottom: 0;
+    }
+
+    .chart-track {
+        height: 12px;
+        background: #e9ecef;
+        border-radius: 20px;
+        overflow: hidden;
+    }
+
+    .chart-fill {
+        height: 100%;
+        border-radius: 20px;
+    }
+
+    .chart-row {
+        margin-bottom: 22px;
+    }
+
+    .chart-label {
+        font-size: 14px;
+        font-weight: 600;
+        margin-bottom: 7px;
+    }
+
+    .section-heading {
+        font-weight: 700;
+        margin-bottom: 18px;
+    }
+
+    .table thead th {
+        white-space: nowrap;
+        font-size: 13px;
+    }
+
+    .table tbody td {
+        white-space: nowrap;
+        font-size: 13px;
+    }
+
+    .metric-icon {
+        font-size: 25px;
+        margin-bottom: 10px;
+    }
+
+    .filter-card {
+        border: none;
+        border-radius: 12px;
+        box-shadow: 0 3px 12px rgba(0,0,0,0.06);
+    }
+
+        .filter-card .form-label {
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+    .comparison-box {
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+        padding: 20px;
+        height: 100%;
+    }
+
+    .report-meta {
+        color: #6c757d;
+        font-size: 13px;
+    }
+
+    /* Print-friendly report */
+    @@media print {
+
+        body {
+            background: white !important;
+            color: black !important;
+            font-size: 10px !important;
+        }
+
+        .navbar,
+        footer,
+        .no-print,
+        .filter-card,
+        .alert,
+        .btn,
+        form {
+            display: none !important;
+        }
+
+        .container-fluid {
+            width: 100% !important;
+            max-width: 100% !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+
+        .analytics-card {
+            box-shadow: none !important;
+            border: 1px solid #ddd !important;
+            break-inside: avoid;
+            margin-bottom: 12px !important;
+        }
+
+        .comparison-box {
+            break-inside: avoid;
+        }
+
+        .table-responsive {
+            overflow: visible !important;
+        }
+
+        .table {
+            width: 100% !important;
+            font-size: 8px !important;
+        }
+
+            .table thead th,
+            .table tbody td {
+                white-space: normal !important;
+                font-size: 8px !important;
+                padding: 4px !important;
+            }
+
+        .chart-track {
+            border: 1px solid #ccc;
+        }
+
+        h2, h5, h4, h3 {
+            color: black !important;
+        }
+
+        a {
+            color: black !important;
+            text-decoration: none !important;
+        }
+
+        .section-heading {
+            margin-top: 12px;
+        }
+    }
+</style>
+
+<div class="container-fluid mt-4">
+
+    <!-- Report Header -->
+    <div class="d-flex justify-content-between align-items-center flex-wrap mb-4">
+
+        <div>
+            <span class="badge bg-primary mb-2">
+                HYUNDAI ANALYTICS
+            </span>
+
+            <h2 class="fw-bold mb-1">
+                Customer Service Performance
+            </h2>
+
+            <p class="text-muted mb-0">
+                Employee performance and operational analytics
+            </p>
+
+            <p class="report-meta mt-2 mb-0">
+                Report generated: @DateTime.Now.ToString("dd-MM-yyyy HH:mm")
+            </p>
+        </div>
+
+        <div class="d-flex gap-2 mt-3 mt-md-0 no-print">
+
+            <button type="button"
+                    class="btn btn-outline-dark"
+                    onclick="window.print()">
+                Print / Save PDF
+            </button>
+
+            @if (User.IsInRole("Admin") || User.IsInRole("Supervisor"))
+            {
+                <a asp-action="Create"
+                   class="btn btn-primary">
+                    + Add Service Record
+                </a>
+            }
+
+        </div>
+
+    </div>
+
+    <!-- Success Message -->
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show no-print">
+            @TempData["Success"]
+
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert">
+            </button>
+        </div>
+    }
+
+    <!-- Date Filter -->
+    <div class="card filter-card mb-4 no-print">
+
+        <div class="card-body p-4">
+
+            <div class="d-flex justify-content-between align-items-center flex-wrap mb-3">
+
+                <div>
+                    <h5 class="fw-bold mb-1">
+                        <span class="text-primary">▦</span>
+                        Filter Performance Records
+                    </h5>
+
+                    <p class="text-muted small mb-0">
+                        Select a date range to analyse performance.
+                    </p>
+                </div>
+
+                @if (hasDateFilter)
+                {
+                    <span class="badge bg-info text-dark mt-2">
+                        Date filter applied
+                    </span>
+                }
+
+            </div>
+
+            <form asp-controller="Production"
+                  asp-action="Index"
+                  method="get">
+
+                <div class="row g-3 align-items-end">
+
+                    <div class="col-12 col-md-4">
+
+                        <label for="fromDate" class="form-label">
+                            From Date
+                        </label>
+
+                        <input type="date"
+                               id="fromDate"
+                               name="fromDate"
+                               class="form-control"
+                               value="@fromDateValue" />
+
+                    </div>
+
+                    <div class="col-12 col-md-4">
+
+                        <label for="toDate" class="form-label">
+                            To Date
+                        </label>
+
+                        <input type="date"
+                               id="toDate"
+                               name="toDate"
+                               class="form-control"
+                               value="@toDateValue" />
+
+                    </div>
+
+                    <div class="col-12 col-md-4">
+
+                        <div class="d-flex gap-2">
+
+                            <button type="submit"
+                                    class="btn btn-primary flex-grow-1">
+                                Apply Filter
+                            </button>
+
+                            <a asp-controller="Production"
+                               asp-action="Index"
+                               class="btn btn-outline-secondary">
+                                Clear
+                            </a>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </form>
+
+            @if (ViewBag.FilterError != null)
+            {
+                <div class="alert alert-danger mt-3 mb-0">
+                    @ViewBag.FilterError
+                </div>
+            }
+
+            @if (hasDateFilter && ViewBag.FilterError == null)
+            {
+                <p class="text-muted small mt-3 mb-0">
+                    Showing records
+                    @(string.IsNullOrEmpty(fromDateValue)
+                        ? "from all available dates"
+                        : "from " + fromDateValue)
+
+                    @(string.IsNullOrEmpty(toDateValue)
+                        ? " onwards"
+                        : " to " + toDateValue).
+                </p>
+            }
+
+        </div>
+    </div>
+
+    <!-- Main KPI Cards -->
+    <h5 class="section-heading">
+        Performance Overview
+    </h5>
+
+    <div class="row g-3 mb-4">
+
+        <div class="col-12 col-sm-6 col-xl-3">
+
+            <div class="card analytics-card">
+                <div class="card-body">
+
+                    <div class="metric-icon text-primary">▦</div>
+
+                    <p class="metric-label">
+                        Total Records
+                    </p>
+
+                    <h3 class="metric-value">
+                        @records.Count
+                    </h3>
+
+                </div>
+            </div>
+
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+
+            <div class="card analytics-card">
+                <div class="card-body">
+
+                    <div class="metric-icon text-info">◎</div>
+
+                    <p class="metric-label">
+                        Average Service Efficiency
+                    </p>
+
+                    <h3 class="metric-value text-primary">
+                        @averageOEE.ToString("F2")%
+                    </h3>
+
+                </div>
+            </div>
+
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+
+            <div class="card analytics-card">
+                <div class="card-body">
+
+                    <div class="metric-icon text-success">✓</div>
+
+                    <p class="metric-label">
+                        Completed Requests
+                    </p>
+
+                    <h3 class="metric-value text-success">
+                        @completedRequests
+                    </h3>
+
+                </div>
+            </div>
+
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+
+            <div class="card analytics-card">
+                <div class="card-body">
+
+                    <div class="metric-icon text-danger">◷</div>
+
+                    <p class="metric-label">
+                        Pending Requests
+                    </p>
+
+                    <h3 class="metric-value text-danger">
+                        @pendingRequests
+                    </h3>
+
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Service Efficiency Metrics -->
+    <h5 class="section-heading">
+        Service Efficiency Indicators
+    </h5>
+
+    <div class="row g-3 mb-4">
+
+        <div class="col-6 col-lg-3">
+            <div class="card analytics-card">
+                <div class="card-body">
+
+                    <p class="metric-label">Availability</p>
+
+                    <h3 class="metric-value">
+                        @averageAvailability.ToString("F2")%
+                    </h3>
+
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-lg-3">
+            <div class="card analytics-card">
+                <div class="card-body">
+
+                    <p class="metric-label">Productivity</p>
+
+                    <h3 class="metric-value">
+                        @averageProductivity.ToString("F2")%
+                    </h3>
+
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-lg-3">
+            <div class="card analytics-card">
+                <div class="card-body">
+
+                    <p class="metric-label">Quality</p>
+
+                    <h3 class="metric-value">
+                        @averageQuality.ToString("F2")%
+                    </h3>
+
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-lg-3">
+            <div class="card analytics-card">
+                <div class="card-body">
+
+                    <p class="metric-label">Customer Satisfaction</p>
+
+                    <h3 class="metric-value text-primary">
+                        @averageSatisfaction.ToString("F2") / 5
+                    </h3>
+
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Request Analysis -->
+    <h5 class="section-heading">
+        Request Completion Analysis
+    </h5>
+
+    <div class="card analytics-card mb-4">
+
+        <div class="card-body">
+
+            <div class="d-flex justify-content-between mb-2">
+
+                <span class="fw-semibold">
+                    Request Completion Rate
+                </span>
+
+                <strong class="text-success">
+                    @completionRate.ToString("F2")%
+                </strong>
+
+            </div>
+
+            <div class="progress mb-4" style="height: 18px;">
+
+                <div class="progress-bar bg-success"
+                     role="progressbar"
+                     style="width: @(Math.Min(100m, completionRate).ToString("F2"))%"
+                     aria-valuenow="@completionRate"
+                     aria-valuemin="0"
+                     aria-valuemax="100">
+                </div>
+
+            </div>
+
+            <div class="row text-center g-3">
+
+                <div class="col-4">
+                    <h4 class="fw-bold">@totalRequests</h4>
+                    <small class="text-muted">Total Requests</small>
+                </div>
+
+                <div class="col-4">
+                    <h4 class="fw-bold text-success">
+                        @completedRequests
+                    </h4>
+                    <small class="text-muted">Completed</small>
+                </div>
+
+                <div class="col-4">
+                    <h4 class="fw-bold text-danger">
+                        @pendingRequests
+                    </h4>
+                    <small class="text-muted">Pending</small>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Performance Charts -->
+    <div class="row g-4 mb-4">
+
+        <!-- Employee Comparison -->
+        <div class="col-lg-6">
+
+            <div class="card analytics-card">
+
+                <div class="card-body">
+
+                    <h5 class="section-heading">
+                        Employee Performance Comparison
+                    </h5>
+
+                    @if (employeeStats.Any())
+                    {
+                        @foreach (var employee in employeeStats)
+                        {
+                            var width = employee.OEE / maxEmployeeOEE * 100;
+
+                            <div class="chart-row">
+
+                                <div class="d-flex justify-content-between">
+
+                                    <span class="chart-label">
+                                        @employee.Name
+                                    </span>
+
+                                    <strong>
+                                        @employee.OEE.ToString("F2")%
+                                    </strong>
+
+                                </div>
+
+                                <div class="chart-track">
+
+                                    <div class="chart-fill bg-primary"
+                                         style="width: @(width.ToString("F2"))%">
+                                    </div>
+
+                                </div>
+
+                                <small class="text-muted">
+                                    @employee.Completed completed requests
+                                </small>
+
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <p class="text-muted">
+                            No employee performance data available.
+                        </p>
+                    }
+
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Monthly Trends -->
+        <div class="col-lg-6">
+
+            <div class="card analytics-card">
+
+                <div class="card-body">
+
+                    <h5 class="section-heading">
+                        Monthly Service Trends
+                    </h5>
+
+                    @if (monthlyStats.Any())
+                    {
+                        @foreach (var month in monthlyStats)
+                        {
+                            var width = (decimal)month.Total /
+                                maxMonthlyRequests * 100;
+
+                            <div class="chart-row">
+
+                                <div class="d-flex justify-content-between">
+
+                                    <span class="chart-label">
+                                        @month.Month
+                                    </span>
+
+                                    <strong>
+                                        @month.Completed / @month.Total
+                                    </strong>
+
+                                </div>
+
+                                <div class="chart-track">
+
+                                    <div class="chart-fill bg-success"
+                                         style="width: @(width.ToString("F2"))%">
+                                    </div>
+
+                                </div>
+
+                                <small class="text-muted">
+                                    Average efficiency:
+                                    @month.OEE.ToString("F2")%
+                                </small>
+
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <p class="text-muted">
+                            Monthly trends will appear after records are added.
+                        </p>
+                    }
+
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Monthly Performance Comparison -->
+    <div class="card analytics-card mb-4">
+
+        <div class="card-body">
+
+            <h5 class="section-heading">
+                Monthly Performance Comparison
+            </h5>
+
+            @if (latestMonth != null && previousMonth != null)
+            {
+                <p class="text-muted small">
+                    Comparing @latestMonth.Month with @previousMonth.Month.
+                </p>
+
+                <div class="row g-3">
+
+                    <!-- Total Requests -->
+                    <div class="col-md-4">
+
+                        <div class="comparison-box">
+
+                            <p class="metric-label">
+                                Total Requests
+                            </p>
+
+                            <h3 class="metric-value">
+                                @latestMonth.Total
+                            </h3>
+
+                            @if (previousMonth.Total > 0)
+                            {
+                                <span class="@(requestChange >= 0 ? "text-success" : "text-danger") fw-semibold">
+
+                                    @(requestChange >= 0 ? "+" : "")
+                                    @requestChange.ToString("F2")%
+
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="text-muted">
+                                    No previous-month baseline
+                                </span>
+                            }
+
+                            <small class="text-muted d-block mt-2">
+                                Previous: @previousMonth.Total
+                            </small>
+
+                        </div>
+
+                    </div>
+
+                    <!-- Completed Requests -->
+                    <div class="col-md-4">
+
+                        <div class="comparison-box">
+
+                            <p class="metric-label">
+                                Completed Requests
+                            </p>
+
+                            <h3 class="metric-value">
+                                @latestMonth.Completed
+                            </h3>
+
+                            <span class="@(completionChange >= 0 ? "text-success" : "text-danger") fw-semibold">
+
+                                @(completionChange >= 0 ? "+" : "")
+                                @completionChange
+
+                            </span>
+
+                            <small class="text-muted d-block mt-2">
+                                Previous: @previousMonth.Completed
+                            </small>
+
+                        </div>
+
+                    </div>
+
+                    <!-- Service Efficiency -->
+                    <div class="col-md-4">
+
+                        <div class="comparison-box">
+
+                            <p class="metric-label">
+                                Average Service Efficiency
+                            </p>
+
+                            <h3 class="metric-value">
+                                @latestMonth.OEE.ToString("F2")%
+                            </h3>
+
+                            <span class="@(oeeChange >= 0 ? "text-success" : "text-danger") fw-semibold">
+
+                                @(oeeChange >= 0 ? "+" : "")
+                                @oeeChange.ToString("F2") percentage points
+
+                            </span>
+
+                            <small class="text-muted d-block mt-2">
+                                Previous: @previousMonth.OEE.ToString("F2")%
+                            </small>
+
+                        </div>
+
+                    </div>
+
+                </div>
+            }
+            else
+            {
+                <p class="text-muted mb-0">
+                    At least two months of service records are required
+                    for monthly comparison.
+                </p>
+            }
+
+        </div>
+    </div>
+
+    <!-- Employee Performance Table -->
+    <div class="card analytics-card mb-4">
+
+        <div class="card-body">
+
+            <h5 class="section-heading">
+                Employee Performance Summary
+            </h5>
+
+            <div class="table-responsive">
+
+                <table class="table table-hover table-bordered align-middle">
+
+                    <thead class="table-dark">
+
+                        <tr>
+                            <th>Employee</th>
+                            <th>Employee ID</th>
+                            <th>Department</th>
+                            <th>Records</th>
+                            <th>Completed</th>
+                            <th>Average OEE</th>
+                            <th>Satisfaction</th>
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        @if (!employeeStats.Any())
+                        {
+                            <tr>
+                                <td colspan="7" class="text-center text-muted">
+                                    No employee performance records available.
+                                </td>
+                            </tr>
+                        }
+                        else
+                        {
+                            @foreach (var employee in employeeStats)
+                            {
+                                <tr>
+
+                                    <td>@employee.Name</td>
+
+                                    <td>@employee.EmployeeId</td>
+
+                                    <td>@employee.Department</td>
+
+                                    <td>@employee.Records</td>
+
+                                    <td class="text-success fw-bold">
+                                        @employee.Completed
+                                    </td>
+
+                                    <td>
+
+                                        <strong class="@(employee.OEE >= 85 ? "text-success" : "text-warning")">
+                                            @employee.OEE.ToString("F2")%
+                                        </strong>
+
+                                    </td>
+
+                                    <td>
+                                        @employee.Satisfaction.ToString("F2") / 5
+                                    </td>
+
+                                </tr>
+                            }
+                        }
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Detailed Service Records -->
+    <div class="card analytics-card mb-4">
+
+        <div class="card-body">
+
+            <h5 class="section-heading">
+                Detailed Service Performance Records
+            </h5>
+
+            <div class="table-responsive">
+
+                <table class="table table-bordered table-hover align-middle">
+
+                    <thead class="table-dark">
+
+                        <tr>
+                            <th>Date</th>
+                            <th>Employee</th>
+                            <th>Department</th>
+                            <th>Working Hours</th>
+                            <th>Total Requests</th>
+                            <th>Completed</th>
+                            <th>Pending</th>
+                            <th>Availability</th>
+                            <th>Productivity</th>
+                            <th>Quality</th>
+                            <th>OEE</th>
+                            <th>Satisfaction</th>
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        @if (!records.Any())
+                        {
+                            <tr>
+                                <td colspan="12" class="text-center text-muted">
+                                    No service records found for the selected date range.
+                                </td>
+                            </tr>
+                        }
+                        else
+                        {
+                            @foreach (var item in records)
+                            {
+                                <tr>
+
+                                    <td>
+                                        @item.ServiceDate.ToString("dd-MM-yyyy")
+                                    </td>
+
+                                    <td>
+                                        @(item.Employee?.FullName ?? "Unknown")
+
+                                        <br />
+
+                                        <small class="text-muted">
+                                            @(item.Employee?.EmployeeId ?? "")
+                                        </small>
+                                    </td>
+
+                                    <td>
+                                        @(item.Employee?.Department ?? "-")
+                                    </td>
+
+                                    <td>
+                                        @item.WorkingHours.ToString("F2")
+                                    </td>
+
+                                    <td>
+                                        @item.TotalRequests
+                                    </td>
+
+                                    <td class="text-success">
+                                        @item.CompletedRequests
+                                    </td>
+
+                                    <td class="text-danger">
+                                        @item.PendingRequests
+                                    </td>
+
+                                    <td>
+                                        @item.Availability.ToString("F2")%
+                                    </td>
+
+                                    <td>
+                                        @item.Productivity.ToString("F2")%
+                                    </td>
+
+                                    <td>
+                                        @item.Quality.ToString("F2")%
+                                    </td>
+
+                                    <td>
+
+                                        <strong class="@(item.OEE >= 85 ? "text-success" : "text-warning")">
+                                            @item.OEE.ToString("F2")%
+                                        </strong>
+
+                                    </td>
+
+                                    <td>
+                                        @item.CustomerSatisfaction.ToString("F1") / 5
+                                    </td>
+
+                                </tr>
+                            }
+                        }
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Back to Dashboard -->
+    <div class="mb-4 no-print">
+
+        @if (User.IsInRole("Admin"))
+        {
+            <a asp-controller="Dashboard"
+               asp-action="Admin"
+               class="btn btn-secondary">
+                Back to Dashboard
+            </a>
+        }
+        else if (User.IsInRole("Supervisor"))
+        {
+            <a asp-controller="Dashboard"
+               asp-action="Supervisor"
+               class="btn btn-secondary">
+                Back to Dashboard
+            </a>
+        }
+        else if (User.IsInRole("User"))
+        {
+            <a asp-controller="Dashboard"
+               asp-action="Employee"
+               class="btn btn-secondary">
+                Back to Dashboard
+            </a>
+        }
+
+    </div>
+
+</div>

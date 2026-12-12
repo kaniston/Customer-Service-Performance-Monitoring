@@ -1,0 +1,667 @@
+﻿@model IEnumerable<HyundaiPerformanceMonitoring.Models.ProductionRecord>
+
+@{
+    ViewData["Title"] = "Monthly Performance Report";
+
+    int selectedMonth = ViewBag.SelectedMonth ?? DateTime.Today.Month;
+    int selectedYear = ViewBag.SelectedYear ?? DateTime.Today.Year;
+
+    decimal averageOEE = ViewBag.AverageOEE ?? 0m;
+    decimal averageAvailability = ViewBag.AverageAvailability ?? 0m;
+    decimal averageProductivity = ViewBag.AverageProductivity ?? 0m;
+    decimal averageQuality = ViewBag.AverageQuality ?? 0m;
+    decimal averageSatisfaction = ViewBag.AverageSatisfaction ?? 0m;
+
+    int totalRecords = ViewBag.TotalRecords ?? 0;
+    int totalRequests = ViewBag.TotalRequests ?? 0;
+    int completedRequests = ViewBag.CompletedRequests ?? 0;
+    int pendingRequests = ViewBag.PendingRequests ?? 0;
+
+    decimal completionRate = totalRequests > 0
+        ? (decimal)completedRequests / totalRequests * 100
+        : 0m;
+
+    var employeePerformance =
+        ViewBag.EmployeePerformance as IEnumerable<dynamic>
+        ?? Enumerable.Empty<dynamic>();
+
+    string[] months =
+    {
+        "January", "February", "March", "April",
+        "May", "June", "July", "August",
+        "September", "October", "November", "December"
+    };
+
+    int maxYear = Math.Max(DateTime.Today.Year, selectedYear);
+}
+
+<style>
+    .report-header {
+        background: linear-gradient(120deg, #061b3a, #123f78, #087eaa);
+        color: white;
+        border-radius: 16px;
+        padding: 28px;
+    }
+
+    .report-card {
+        border: none;
+        border-radius: 14px;
+        box-shadow: 0 3px 15px rgba(0,0,0,.06);
+        height: 100%;
+    }
+
+    .report-label {
+        color: #6c757d;
+        font-size: .85rem;
+        font-weight: 600;
+    }
+
+    .report-value {
+        font-size: 1.8rem;
+        font-weight: 700;
+        color: #102b4e;
+    }
+
+    .metric-card {
+        border-left: 4px solid #087eaa;
+    }
+
+    .table thead th {
+        background: #102b4e;
+        color: white;
+        white-space: nowrap;
+    }
+
+    .progress {
+        height: 10px;
+        border-radius: 20px;
+    }
+
+    .section-title {
+        color: #102b4e;
+        font-weight: 700;
+    }
+
+    .filter-card {
+        background: #f8fafc;
+        border: 1px solid #e4eaf1;
+        border-radius: 12px;
+    }
+
+    @@media print {
+        nav, footer, .no-print, .filter-card {
+            display: none !important;
+        }
+
+        body {
+            background: white !important;
+            font-size: 11px;
+        }
+
+        .container, .container-fluid {
+            width: 100% !important;
+            max-width: 100% !important;
+            padding: 0 !important;
+        }
+
+        .report-header {
+            background: #123f78 !important;
+            color: white !important;
+            print-color-adjust: exact;
+            -webkit-print-color-adjust: exact;
+        }
+
+        .report-card {
+            box-shadow: none;
+            border: 1px solid #ddd;
+            break-inside: avoid;
+        }
+
+        .table {
+            font-size: 10px;
+        }
+
+            .progress-bar, .table thead th {
+                print-color-adjust: exact;
+                -webkit-print-color-adjust: exact;
+            }
+    }
+</style>
+
+<div class="container-fluid py-4">
+
+    <!-- REPORT HEADER -->
+    <div class="report-header mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+
+            <div>
+                <h2 class="fw-bold mb-2">
+                    Monthly Performance Report
+                </h2>
+
+                <p class="mb-1 opacity-75">
+                    Hyundai Customer Service Performance Monitoring
+                </p>
+
+                <h4 class="fw-semibold mb-0">
+                    @ViewBag.MonthName
+                </h4>
+            </div>
+
+            <!-- EXPORT AND PRINT BUTTONS -->
+            <div class="no-print d-flex flex-wrap gap-2">
+
+                <a asp-controller="Report"
+                   asp-action="ExportExcel"
+                   asp-route-month="@selectedMonth"
+                   asp-route-year="@selectedYear"
+                   class="btn btn-success fw-semibold">
+
+                    Download Excel
+                </a>
+
+                <button type="button"
+                        class="btn btn-light fw-semibold"
+                        onclick="window.print()">
+
+                    Print Report
+                </button>
+
+            </div>
+
+        </div>
+    </div>
+
+    <!-- MONTH AND YEAR FILTER -->
+    <div class="card filter-card mb-4 no-print">
+        <div class="card-body">
+
+            <form asp-controller="Report"
+                  asp-action="Index"
+                  method="get"
+                  class="row g-3 align-items-end">
+
+                <div class="col-md-4">
+
+                    <label class="form-label fw-semibold">
+                        Select Month
+                    </label>
+
+                    <select name="month" class="form-select">
+
+                        @for (int i = 1; i <= 12; i++)
+                        {
+                            <option value="@i"
+                                    selected="@(selectedMonth == i)">
+                                @months[i - 1]
+                            </option>
+                        }
+
+                    </select>
+
+                </div>
+
+                <div class="col-md-4">
+
+                    <label class="form-label fw-semibold">
+                        Select Year
+                    </label>
+
+                    <select name="year" class="form-select">
+
+                        @for (int y = maxYear; y >= 2000; y--)
+                        {
+                            <option value="@y"
+                                    selected="@(selectedYear == y)">
+                                @y
+                            </option>
+                        }
+
+                    </select>
+
+                </div>
+
+                <div class="col-md-4">
+
+                    <button type="submit"
+                            class="btn btn-primary w-100">
+                        Generate Report
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+
+    <!-- MONTHLY OVERVIEW -->
+    <h5 class="section-title mb-3">
+        Monthly Overview
+    </h5>
+
+    <div class="row g-3 mb-4">
+
+        <div class="col-6 col-lg-3">
+            <div class="card report-card metric-card">
+                <div class="card-body">
+
+                    <div class="report-label">
+                        Total Records
+                    </div>
+
+                    <div class="report-value">
+                        @totalRecords
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-lg-3">
+            <div class="card report-card metric-card">
+                <div class="card-body">
+
+                    <div class="report-label">
+                        Total Requests
+                    </div>
+
+                    <div class="report-value">
+                        @totalRequests
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-lg-3">
+            <div class="card report-card metric-card">
+                <div class="card-body">
+
+                    <div class="report-label">
+                        Completed Requests
+                    </div>
+
+                    <div class="report-value text-success">
+                        @completedRequests
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-lg-3">
+            <div class="card report-card metric-card">
+                <div class="card-body">
+
+                    <div class="report-label">
+                        Pending Requests
+                    </div>
+
+                    <div class="report-value text-danger">
+                        @pendingRequests
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- SERVICE EFFICIENCY ANALYSIS -->
+    <h5 class="section-title mb-3">
+        Service Efficiency Analysis
+    </h5>
+
+    <div class="row g-3 mb-4">
+
+        <div class="col-6 col-lg">
+            <div class="card report-card text-center">
+                <div class="card-body">
+
+                    <div class="report-label">
+                        Average Efficiency
+                    </div>
+
+                    <div class="report-value">
+                        @averageOEE.ToString("0.0")%
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-lg">
+            <div class="card report-card text-center">
+                <div class="card-body">
+
+                    <div class="report-label">
+                        Availability
+                    </div>
+
+                    <div class="report-value">
+                        @averageAvailability.ToString("0.0")%
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-lg">
+            <div class="card report-card text-center">
+                <div class="card-body">
+
+                    <div class="report-label">
+                        Productivity
+                    </div>
+
+                    <div class="report-value">
+                        @averageProductivity.ToString("0.0")%
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-lg">
+            <div class="card report-card text-center">
+                <div class="card-body">
+
+                    <div class="report-label">
+                        Quality
+                    </div>
+
+                    <div class="report-value">
+                        @averageQuality.ToString("0.0")%
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-lg">
+            <div class="card report-card text-center">
+                <div class="card-body">
+
+                    <div class="report-label">
+                        Customer Satisfaction
+                    </div>
+
+                    <div class="report-value">
+                        @averageSatisfaction.ToString("0.00")/5
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- REQUEST COMPLETION ANALYSIS -->
+    <div class="card report-card mb-4">
+        <div class="card-body p-4">
+
+            <h5 class="section-title">
+                Request Completion Analysis
+            </h5>
+
+            <div class="d-flex justify-content-between mt-3 mb-2">
+
+                <span class="text-muted">
+                    Completion Rate
+                </span>
+
+                <strong>
+                    @completionRate.ToString("0.0")%
+                </strong>
+
+            </div>
+
+            <div class="progress mb-3">
+
+                <div class="progress-bar bg-success"
+                     role="progressbar"
+                     style="width: @(Math.Clamp(completionRate, 0m, 100m))%">
+                </div>
+
+            </div>
+
+            <div class="d-flex justify-content-between flex-wrap gap-2">
+
+                <span class="text-success">
+                    Completed: @completedRequests
+                </span>
+
+                <span class="text-danger">
+                    Pending: @pendingRequests
+                </span>
+
+                <span class="text-muted">
+                    Total: @totalRequests
+                </span>
+
+            </div>
+
+        </div>
+    </div>
+
+    <!-- EMPLOYEE MONTHLY PERFORMANCE -->
+    <div class="card report-card mb-4">
+        <div class="card-body p-4">
+
+            <h5 class="section-title mb-3">
+                Employee Monthly Performance
+            </h5>
+
+            @if (employeePerformance.Any())
+            {
+                <div class="table-responsive">
+
+                    <table class="table table-bordered table-hover align-middle">
+
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Employee</th>
+                                <th>Employee ID</th>
+                                <th>Department</th>
+                                <th>Records</th>
+                                <th>Total Requests</th>
+                                <th>Completed</th>
+                                <th>Pending</th>
+                                <th>Average Efficiency</th>
+                                <th>Satisfaction</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            @{
+                                int count = 1;
+                            }
+
+                            @foreach (var employee in employeePerformance)
+                            {
+                                <tr>
+
+                                    <td>@count</td>
+
+                                    <td class="fw-semibold">
+                                        @employee.EmployeeName
+                                    </td>
+
+                                    <td>
+                                        @employee.EmployeeId
+                                    </td>
+
+                                    <td>
+                                        @employee.Department
+                                    </td>
+
+                                    <td>
+                                        @employee.TotalRecords
+                                    </td>
+
+                                    <td>
+                                        @employee.TotalRequests
+                                    </td>
+
+                                    <td class="text-success">
+                                        @employee.CompletedRequests
+                                    </td>
+
+                                    <td class="text-danger">
+                                        @employee.PendingRequests
+                                    </td>
+
+                                    <td>
+                                        <strong>
+                                            @Convert.ToDecimal(employee.AverageOEE).ToString("0.0")%
+                                        </strong>
+                                    </td>
+
+                                    <td>
+                                        @Convert.ToDecimal(employee.AverageSatisfaction).ToString("0.00")/5
+                                    </td>
+
+                                </tr>
+
+                                count++;
+                            }
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-info mb-0">
+                    No employee performance records are available for this month.
+                </div>
+            }
+
+        </div>
+    </div>
+
+    <!-- MONTHLY SERVICE RECORDS -->
+    <div class="card report-card mb-4">
+        <div class="card-body p-4">
+
+            <h5 class="section-title mb-3">
+                Monthly Service Records
+            </h5>
+
+            @if (Model.Any())
+            {
+                <div class="table-responsive">
+
+                    <table class="table table-bordered table-hover align-middle">
+
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Employee</th>
+                                <th>Working Hours</th>
+                                <th>Productive Hours</th>
+                                <th>Downtime</th>
+                                <th>Total Requests</th>
+                                <th>Completed</th>
+                                <th>Rework</th>
+                                <th>Efficiency</th>
+                                <th>Satisfaction</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            @foreach (var record in Model)
+                            {
+                                <tr>
+
+                                    <td>
+                                        @record.ServiceDate.ToString("dd MMM yyyy")
+                                    </td>
+
+                                    <td>
+                                        @(record.Employee?.FullName ?? "Unknown")
+                                    </td>
+
+                                    <td>
+                                        @record.WorkingHours
+                                    </td>
+
+                                    <td>
+                                        @record.ProductiveHours
+                                    </td>
+
+                                    <td>
+                                        @record.DowntimeHours
+                                    </td>
+
+                                    <td>
+                                        @record.TotalRequests
+                                    </td>
+
+                                    <td>
+                                        @record.CompletedRequests
+                                    </td>
+
+                                    <td>
+                                        @record.ReworkCount
+                                    </td>
+
+                                    <td>
+                                        @record.OEE.ToString("0.0")%
+                                    </td>
+
+                                    <td>
+                                        @record.CustomerSatisfaction.ToString("0.0")/5
+                                    </td>
+
+                                </tr>
+                            }
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-warning mb-0">
+                    No service records found for @ViewBag.MonthName.
+                </div>
+            }
+
+        </div>
+    </div>
+
+    <!-- REPORT FOOTER -->
+    <div class="text-center text-muted small mt-4">
+
+        Hyundai Customer Service Performance Monitoring System
+
+        <br />
+
+        Monthly report generated on
+        @DateTime.Now.ToString("dd MMM yyyy, hh:mm tt")
+
+    </div>
+
+    <!-- NAVIGATION -->
+    <div class="no-print mt-3">
+
+        <a asp-controller="Dashboard"
+           asp-action="Index"
+           class="btn btn-outline-secondary">
+
+            Back to Dashboard
+
+        </a>
+
+    </div>
+
+</div>

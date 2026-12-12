@@ -1,0 +1,68 @@
+﻿
+@model HyundaiPerformanceMonitoring.Models.ApplicationUser
+
+@{
+    ViewData["Title"] = "Edit Employee";
+}
+
+<div class="container mt-4">
+    <h2>Edit Employee</h2>
+
+    <div asp-validation-summary="All" class="text-danger"></div>
+
+    <form asp-action="Edit" method="post">
+        @Html.AntiForgeryToken()
+
+        <input type="hidden" name="id" value="@Model.Id" />
+
+        <div class="mb-3">
+            <label class="form-label">Full Name</label>
+            <input name="fullName" value="@Model.FullName"
+                   class="form-control" required />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Employee ID</label>
+            <input name="employeeId" value="@Model.EmployeeId"
+                   class="form-control" required />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Email</label>
+            <input name="email" type="email" value="@Model.Email"
+                   class="form-control" required />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Department</label>
+            <input name="department" value="@Model.Department"
+                   class="form-control" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Assigned Role</label>
+            <select name="role" class="form-select" required>
+                <option value="">Select Role</option>
+                @foreach (var role in ViewBag.Roles)
+                {
+                    if (role == (string)ViewBag.CurrentRole)
+                    {
+                        <option value="@role" selected>@role</option>
+                    }
+                    else
+                    {
+                        <option value="@role">@role</option>
+                    }
+                }
+            </select>
+        </div>
+
+        <button type="submit" class="btn btn-success">
+            Save Changes
+        </button>
+
+        <a asp-action="Index" class="btn btn-secondary">
+            Cancel
+        </a>
+    </form>
+</div>

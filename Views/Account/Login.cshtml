@@ -1,0 +1,263 @@
+@model HyundaiPerformanceMonitoring.Models.LoginViewModel
+
+@{
+    ViewData["Title"] = "Employee Login";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Hyundai | Employee Login</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            background: #101827;
+            font-family: Arial, sans-serif;
+            color: #172033;
+            padding: 20px;
+        }
+
+        .login-card {
+            background: white;
+            width: 100%;
+            max-width: 420px;
+            padding: 38px;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px #0005;
+        }
+
+        .brand {
+            color: #002c5f;
+            font-size: 25px;
+            font-weight: 800;
+            text-align: center;
+            letter-spacing: 2px;
+        }
+
+        h2 {
+            text-align: center;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #687386;
+            margin-bottom: 28px;
+        }
+
+        label {
+            display: block;
+            margin: 16px 0 7px;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccd3df;
+            border-radius: 8px;
+            font-size: 15px;
+        }
+
+            input:focus, select:focus {
+                outline: 2px solid #0072ce;
+                border-color: #0072ce;
+            }
+
+        .password-wrap {
+            display: flex;
+            gap: 6px;
+        }
+
+            .password-wrap input {
+                flex: 1;
+                min-width: 0;
+            }
+
+            .password-wrap button {
+                border: 1px solid #ccd3df;
+                background: #f3f5f8;
+                border-radius: 8px;
+                padding: 0 12px;
+                cursor: pointer;
+            }
+
+        .remember {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 17px 0;
+            font-size: 14px;
+        }
+
+            .remember input {
+                width: auto;
+            }
+
+        .submit-btn {
+            width: 100%;
+            border: 0;
+            border-radius: 8px;
+            padding: 13px;
+            background: #002c5f;
+            color: white;
+            font-weight: 700;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+            .submit-btn:hover {
+                background: #004b91;
+            }
+
+        .error {
+            color: #c62828;
+            font-size: 13px;
+            margin-top: 12px;
+        }
+
+        .footer {
+            text-align: center;
+            color: #8992a1;
+            font-size: 12px;
+            margin-top: 25px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <main class="login-card">
+
+        <div class="brand">HYUNDAI</div>
+
+        <h2>Employee Login</h2>
+
+        <p class="subtitle">
+            Customer Service Performance Monitoring
+        </p>
+
+        <form asp-controller="Account"
+              asp-action="Login"
+              method="post">
+
+            @Html.AntiForgeryToken()
+
+            <div asp-validation-summary="ModelOnly"
+                 class="error">
+            </div>
+
+            <!-- Employee ID / Email -->
+            <label asp-for="EmployeeIdOrEmail">
+                Employee ID / Email
+            </label>
+
+            <input asp-for="EmployeeIdOrEmail"
+                   placeholder="Enter Employee ID or Email" />
+
+            <span asp-validation-for="EmployeeIdOrEmail"
+                  class="error">
+            </span>
+
+            <!-- Password -->
+            <label asp-for="Password">
+                Password
+            </label>
+
+            <div class="password-wrap">
+
+                <input type="password"
+                       id="loginPassword"
+                       asp-for="Password"
+                       required />
+
+                <button type="button"
+                        id="loginPasswordToggle"
+                        onclick="toggleLoginPassword()">
+                    Show
+                </button>
+
+            </div>
+
+            <span asp-validation-for="Password"
+                  class="error">
+            </span>
+
+            <!-- Role Selection -->
+            <label asp-for="SelectedRole">
+                Login As
+            </label>
+
+            <select asp-for="SelectedRole">
+
+                <option value="">Select your role</option>
+
+                @foreach (string role in (IEnumerable<string>)ViewBag.Roles)
+                {
+                    <option value="@role">@role</option>
+                }
+
+            </select>
+
+            <span asp-validation-for="SelectedRole"
+                  class="error">
+            </span>
+
+            <!-- Remember Me -->
+            <label class="remember">
+
+                <input asp-for="RememberMe" />
+
+                Remember me
+
+            </label>
+
+            <!-- Login Button -->
+            <button type="submit" class="submit-btn">
+                Sign In
+            </button>
+
+        </form>
+
+        <div class="footer">
+            Hyundai Customer Service Performance System
+        </div>
+
+    </main>
+
+    <script>
+        function toggleLoginPassword() {
+
+            var password = document.getElementById("loginPassword");
+            var button = document.getElementById("loginPasswordToggle");
+
+            if (password && button) {
+
+                var isHidden = password.getAttribute("type") === "password";
+
+                password.setAttribute(
+                    "type",
+                    isHidden ? "text" : "password"
+                );
+
+                button.textContent = isHidden ? "Hide" : "Show";
+            }
+        }
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,197 @@
+﻿@model HyundaiPerformanceMonitoring.Models.ProductionRecord
+
+@{
+    ViewData["Title"] = "Add Service Record";
+}
+
+<div class="container mt-4">
+
+    <h2>Customer Service Performance</h2>
+    <p class="text-muted">Enter employee service performance details.</p>
+
+    <div class="card shadow-sm p-4 mt-3">
+
+        <div asp-validation-summary="All" class="text-danger"></div>
+
+        <form asp-action="Create" method="post">
+
+            @Html.AntiForgeryToken()
+
+            <div class="mb-3">
+                <label asp-for="EmployeeUserId" class="form-label">
+                    Select Employee
+                </label>
+
+                <select asp-for="EmployeeUserId"
+                        asp-items="ViewBag.Employees"
+                        class="form-select">
+                    <option value="">Select Employee</option>
+                </select>
+
+                <span asp-validation-for="EmployeeUserId"
+                      class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="ServiceDate" class="form-label">
+                    Service Date
+                </label>
+
+                <input asp-for="ServiceDate"
+                       type="date"
+                       class="form-control" />
+
+                <span asp-validation-for="ServiceDate"
+                      class="text-danger"></span>
+            </div>
+
+            <hr />
+
+            <h5>Working Hours</h5>
+
+            <div class="mb-3">
+                <label asp-for="WorkingHours" class="form-label">
+                    Total Working Hours
+                </label>
+
+                <input asp-for="WorkingHours"
+                       type="number"
+                       min="0.01"
+                       max="24"
+                       step="0.01"
+                       class="form-control" />
+
+                <span asp-validation-for="WorkingHours"
+                      class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="ProductiveHours" class="form-label">
+                    Productive Hours
+                </label>
+
+                <input asp-for="ProductiveHours"
+                       type="number"
+                       min="0"
+                       max="24"
+                       step="0.01"
+                       class="form-control" />
+
+                <span asp-validation-for="ProductiveHours"
+                      class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="DowntimeHours" class="form-label">
+                    Downtime Hours
+                </label>
+
+                <input asp-for="DowntimeHours"
+                       type="number"
+                       min="0"
+                       max="24"
+                       step="0.01"
+                       class="form-control" />
+
+                <span asp-validation-for="DowntimeHours"
+                      class="text-danger"></span>
+            </div>
+
+            <hr />
+
+            <h5>Customer Requests</h5>
+
+            <div class="mb-3">
+                <label asp-for="TargetRequests" class="form-label">
+                    Target Requests
+                </label>
+
+                <input asp-for="TargetRequests"
+                       type="number"
+                       min="1"
+                       class="form-control" />
+
+                <span asp-validation-for="TargetRequests"
+                      class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="TotalRequests" class="form-label">
+                    Total Requests Received
+                </label>
+
+                <input asp-for="TotalRequests"
+                       type="number"
+                       min="0"
+                       class="form-control" />
+
+                <span asp-validation-for="TotalRequests"
+                      class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="CompletedRequests" class="form-label">
+                    Completed Requests
+                </label>
+
+                <input asp-for="CompletedRequests"
+                       type="number"
+                       min="0"
+                       class="form-control" />
+
+                <span asp-validation-for="CompletedRequests"
+                      class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="ReworkCount" class="form-label">
+                    Rework Count
+                </label>
+
+                <input asp-for="ReworkCount"
+                       type="number"
+                       min="0"
+                       class="form-control" />
+
+                <span asp-validation-for="ReworkCount"
+                      class="text-danger"></span>
+            </div>
+
+            <hr />
+
+            <h5>Customer Satisfaction</h5>
+
+            <div class="mb-3">
+                <label asp-for="CustomerSatisfaction" class="form-label">
+                    Satisfaction Score (1 to 5)
+                </label>
+
+                <select asp-for="CustomerSatisfaction"
+                        class="form-select">
+                    <option value="">Select Score</option>
+                    <option value="1">1 - Very Poor</option>
+                    <option value="2">2 - Poor</option>
+                    <option value="3">3 - Average</option>
+                    <option value="4">4 - Good</option>
+                    <option value="5">5 - Excellent</option>
+                </select>
+
+                <span asp-validation-for="CustomerSatisfaction"
+                      class="text-danger"></span>
+            </div>
+
+            <button type="submit" class="btn btn-success">
+                Save Service Record
+            </button>
+
+            <a asp-action="Index" class="btn btn-secondary">
+                Cancel
+            </a>
+
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
