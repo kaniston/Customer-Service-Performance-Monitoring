@@ -1,31 +1,278 @@
+:root {
+    --app-bg: #f8fafc;
+    --app-surface: #ffffff;
+    --app-ink: #1e293b;
+    --app-text: #1e293b;
+    --app-muted: #64748b;
+    --app-line: #e2e8f0;
+    --app-accent: #2563eb;
+}
+
 html {
-  font-size: 14px;
+    position: relative;
+    min-height: 100%;
+    font-size: 14px;
 }
 
 @media (min-width: 768px) {
-  html {
-    font-size: 16px;
-  }
-}
-
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
-}
-
-html {
-  position: relative;
-  min-height: 100%;
+    html {
+        font-size: 16px;
+    }
 }
 
 body {
-  margin-bottom: 60px;
+    margin: 0;
+    min-height: 100vh;
+    background: var(--app-bg);
+    color: var(--app-text);
+    font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont,
+        "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
 }
 
-.form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
-  color: var(--bs-secondary-color);
-  text-align: end;
+a {
+    color: var(--app-accent);
+    text-decoration: none;
 }
 
-.form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
-  text-align: start;
+    a:hover {
+        color: #1e40af;
+        text-decoration: underline;
+    }
+
+.btn:focus,
+.btn:active:focus,
+.btn-link.nav-link:focus,
+.form-control:focus,
+.form-check-input:focus {
+    box-shadow: 0 0 0 0.2rem rgba(37, 99, 235, 0.16);
+}
+
+.visually-hidden-focusable:not(:focus):not(:focus-within) {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+}
+
+/* ----------------------------------------------------------
+   Application navbar
+   ---------------------------------------------------------- */
+
+.app-navbar {
+    padding: 0.65rem 0;
+    background: #ffffff;
+    border-bottom: 1px solid var(--app-line);
+}
+
+    .app-navbar .navbar-brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        max-width: min(430px, 74vw);
+        margin-right: 1rem;
+        padding: 0;
+        color: var(--app-ink);
+        text-decoration: none;
+        white-space: normal;
+    }
+
+        .app-navbar .navbar-brand:hover {
+            color: var(--app-ink);
+            text-decoration: none;
+        }
+
+.app-brand-mark {
+    display: grid;
+    flex: 0 0 auto;
+    width: 38px;
+    height: 38px;
+    place-items: center;
+    border-radius: 10px;
+    background: #0f172a;
+    color: #ffffff;
+    font-size: 0.8rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+}
+
+.app-brand-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.app-brand-title {
+    color: var(--app-ink);
+    font-size: 0.9rem;
+    font-weight: 750;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+}
+
+.app-brand-subtitle {
+    margin-top: 2px;
+    color: #94a3b8;
+    font-size: 0.62rem;
+    font-weight: 650;
+    letter-spacing: 0.13em;
+    line-height: 1.2;
+    text-transform: uppercase;
+}
+
+.app-navbar .navbar-toggler {
+    border-color: #dbe3ee;
+    padding: 0.35rem 0.55rem;
+}
+
+    .app-navbar .navbar-toggler:focus {
+        box-shadow: 0 0 0 0.2rem rgba(37, 99, 235, 0.14);
+    }
+
+.app-navbar .navbar-nav {
+    gap: 2px;
+}
+
+.app-navbar .nav-link {
+    padding: 0.45rem 0.65rem !important;
+    border-radius: 8px;
+    color: #475569;
+    font-size: 0.82rem;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+    .app-navbar .nav-link:hover {
+        color: var(--app-ink);
+        background: #f1f5f9;
+        text-decoration: none;
+    }
+
+    .app-navbar .nav-link.active {
+        color: #1e40af;
+        background: #eff6ff;
+    }
+
+.app-user {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    color: #475569;
+    font-size: 0.8rem;
+}
+
+.app-user-label {
+    color: #94a3b8;
+    font-size: 0.68rem;
+    font-weight: 650;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.app-user strong {
+    color: #1e293b;
+    font-weight: 700;
+}
+
+.btn-app-signout,
+.btn-app-signin {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.42rem 0.8rem;
+    border-radius: 8px;
+    font-size: 0.78rem;
+    font-weight: 650;
+    line-height: 1.2;
+    text-decoration: none;
+}
+
+.btn-app-signout {
+    color: #334155;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+}
+
+    .btn-app-signout:hover {
+        color: #0f172a;
+        background: #f8fafc;
+        border-color: #94a3b8;
+    }
+
+.btn-app-signin {
+    color: #ffffff;
+    background: #0f172a;
+    border: 1px solid #0f172a;
+}
+
+    .btn-app-signin:hover {
+        color: #ffffff;
+        background: #1e293b;
+        border-color: #1e293b;
+        text-decoration: none;
+    }
+
+/* ----------------------------------------------------------
+   Footer
+   ---------------------------------------------------------- */
+
+.app-footer {
+    margin-top: 2rem;
+    padding: 1rem 0;
+    border-top: 1px solid var(--app-line);
+    background: #ffffff;
+    color: #64748b;
+    font-size: 0.75rem;
+}
+
+    .app-footer strong {
+        color: #334155;
+        font-weight: 650;
+    }
+
+.app-footer-meta {
+    color: #94a3b8;
+}
+
+/* ----------------------------------------------------------
+   Form helpers
+   ---------------------------------------------------------- */
+
+.form-floating > .form-control-plaintext::placeholder,
+.form-floating > .form-control::placeholder {
+    color: var(--bs-secondary-color);
+    text-align: end;
+}
+
+    .form-floating > .form-control-plaintext:focus::placeholder,
+    .form-floating > .form-control:focus::placeholder {
+        text-align: start;
+    }
+
+@media (max-width: 1199.98px) {
+    .app-user {
+        margin-top: 0.65rem;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .app-brand-subtitle {
+        display: none;
+    }
+
+    .app-brand-title {
+        font-size: 0.82rem;
+    }
+
+    .app-brand-mark {
+        width: 34px;
+        height: 34px;
+        border-radius: 9px;
+        font-size: 0.72rem;
+    }
 }

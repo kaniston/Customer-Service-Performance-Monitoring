@@ -1,7 +1,7 @@
 @model HyundaiPerformanceMonitoring.Models.LoginViewModel
 
 @{
-    ViewData["Title"] = "Employee Login";
+    ViewData["Title"] = "Sign In";
     Layout = null;
 }
 
@@ -12,7 +12,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Hyundai | Employee Login</title>
+    <title>Sign In | Customer Service Performance Monitoring System</title>
 
     <style>
         * {
@@ -24,58 +24,161 @@
             min-height: 100vh;
             display: grid;
             place-items: center;
-            background: #101827;
-            font-family: Arial, sans-serif;
-            color: #172033;
-            padding: 20px;
+            background: #eef2f7;
+            font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+            color: #1e293b;
+            padding: 24px;
         }
 
-        .login-card {
-            background: white;
+        .login-shell {
             width: 100%;
-            max-width: 420px;
-            padding: 38px;
-            border-radius: 16px;
-            box-shadow: 0 20px 60px #0005;
+            max-width: 980px;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+            overflow: hidden;
+            border: 1px solid #e2e8f0;
+            border-radius: 20px;
+            background: #ffffff;
+            box-shadow: 0 24px 70px rgba(15, 23, 42, 0.12);
         }
 
-        .brand {
-            color: #002c5f;
-            font-size: 25px;
+        .login-aside {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 40px;
+            padding: 44px;
+            background: #0f172a;
+            color: #ffffff;
+        }
+
+        .aside-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .aside-mark {
+            display: grid;
+            width: 44px;
+            height: 44px;
+            place-items: center;
+            border-radius: 12px;
+            background: #ffffff;
+            color: #0f172a;
+            font-size: 0.9rem;
             font-weight: 800;
-            text-align: center;
-            letter-spacing: 2px;
+            letter-spacing: 0.04em;
         }
 
-        h2 {
-            text-align: center;
-            margin-bottom: 8px;
+        .aside-brand-title {
+            font-size: 0.82rem;
+            font-weight: 700;
+            line-height: 1.25;
+        }
+
+        .aside-brand-subtitle {
+            margin-top: 3px;
+            color: #94a3b8;
+            font-size: 0.62rem;
+            font-weight: 650;
+            letter-spacing: 0.13em;
+            text-transform: uppercase;
+        }
+
+        .aside-copy h1 {
+            margin: 0 0 14px;
+            font-size: clamp(1.6rem, 3vw, 2.15rem);
+            font-weight: 750;
+            letter-spacing: -0.03em;
+            line-height: 1.15;
+        }
+
+        .aside-copy p {
+            max-width: 330px;
+            margin: 0;
+            color: #cbd5e1;
+            font-size: 0.9rem;
+            line-height: 1.65;
+        }
+
+        .aside-points {
+            display: grid;
+            gap: 10px;
+            margin: 26px 0 0;
+            padding: 0;
+            list-style: none;
+            color: #e2e8f0;
+            font-size: 0.78rem;
+        }
+
+            .aside-points li {
+                display: flex;
+                align-items: center;
+                gap: 9px;
+            }
+
+            .aside-points li::before {
+                content: "";
+                width: 6px;
+                height: 6px;
+                border-radius: 50%;
+                background: #38bdf8;
+            }
+
+        .aside-foot {
+            color: #64748b;
+            font-size: 0.68rem;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }
+
+        .login-main {
+            padding: 50px 46px 40px;
+        }
+
+        .login-main h2 {
+            margin: 0 0 6px;
+            color: #0f172a;
+            font-size: 1.55rem;
+            font-weight: 800;
+            letter-spacing: -0.025em;
         }
 
         .subtitle {
-            text-align: center;
-            color: #687386;
-            margin-bottom: 28px;
+            margin: 0 0 28px;
+            color: #64748b;
+            font-size: 0.86rem;
+            line-height: 1.5;
         }
 
         label {
             display: block;
             margin: 16px 0 7px;
-            font-weight: 600;
-            font-size: 14px;
+            color: #475569;
+            font-weight: 650;
+            font-size: 0.74rem;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
         }
 
-        input, select {
+        .form-control,
+        select {
             width: 100%;
-            padding: 12px;
-            border: 1px solid #ccd3df;
-            border-radius: 8px;
-            font-size: 15px;
+            padding: 0.68rem 0.8rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 9px;
+            background: #ffffff;
+            color: #1e293b;
+            font-size: 0.9rem;
+            font-family: inherit;
         }
 
-            input:focus, select:focus {
-                outline: 2px solid #0072ce;
-                border-color: #0072ce;
+            .form-control:focus,
+            select:focus {
+                outline: none;
+                border-color: #93c5fd;
+                box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
             }
 
         .password-wrap {
@@ -89,10 +192,14 @@
             }
 
             .password-wrap button {
-                border: 1px solid #ccd3df;
-                background: #f3f5f8;
-                border-radius: 8px;
-                padding: 0 12px;
+                flex: 0 0 auto;
+                padding: 0 14px;
+                border: 1px solid #cbd5e1;
+                border-radius: 9px;
+                background: #f8fafc;
+                color: #475569;
+                font-size: 0.78rem;
+                font-weight: 650;
                 cursor: pointer;
             }
 
@@ -100,142 +207,240 @@
             display: flex;
             align-items: center;
             gap: 8px;
-            margin: 17px 0;
-            font-size: 14px;
+            margin: 18px 0;
+            color: #475569;
+            font-size: 0.82rem;
+            font-weight: 600;
+            letter-spacing: 0;
+            text-transform: none;
         }
 
             .remember input {
                 width: auto;
+                accent-color: #0f172a;
             }
 
         .submit-btn {
             width: 100%;
+            margin-top: 4px;
+            padding: 0.78rem;
             border: 0;
-            border-radius: 8px;
-            padding: 13px;
-            background: #002c5f;
-            color: white;
+            border-radius: 9px;
+            background: #0f172a;
+            color: #ffffff;
+            font-size: 0.9rem;
             font-weight: 700;
-            font-size: 16px;
             cursor: pointer;
         }
 
             .submit-btn:hover {
-                background: #004b91;
+                background: #1e293b;
             }
 
         .error {
-            color: #c62828;
-            font-size: 13px;
-            margin-top: 12px;
+            display: block;
+            margin-top: 8px;
+            color: #b91c1c;
+            font-size: 0.76rem;
+            line-height: 1.4;
         }
 
-        .footer {
+        .validation-summary {
+            margin-bottom: 14px;
+            padding: 10px 12px;
+            border: 1px solid #fecaca;
+            border-radius: 8px;
+            background: #fef2f2;
+            color: #991b1b;
+            font-size: 0.78rem;
+        }
+
+            .validation-summary:empty {
+                display: none;
+            }
+
+        .login-footer {
+            margin-top: 26px;
+            padding-top: 18px;
+            border-top: 1px solid #f1f5f9;
+            color: #94a3b8;
+            font-size: 0.72rem;
+            line-height: 1.5;
             text-align: center;
-            color: #8992a1;
-            font-size: 12px;
-            margin-top: 25px;
+        }
+
+        @@media (max-width: 840px) {
+            .login-shell {
+                grid-template-columns: 1fr;
+                max-width: 520px;
+            }
+
+            .login-aside {
+                gap: 26px;
+                padding: 30px;
+            }
+
+            .aside-copy p {
+                max-width: none;
+            }
+
+            .login-main {
+                padding: 36px 30px 30px;
+            }
+        }
+
+        @@media (max-width: 480px) {
+            body {
+                padding: 14px;
+            }
+
+            .login-aside {
+                padding: 24px;
+            }
+
+            .login-main {
+                padding: 30px 22px 24px;
+            }
         }
     </style>
 </head>
 
 <body>
 
-    <main class="login-card">
+    <main class="login-shell">
 
-        <div class="brand">HYUNDAI</div>
+        <aside class="login-aside">
+            <div>
+                <div class="aside-brand">
+                    <span class="aside-mark">CS</span>
 
-        <h2>Employee Login</h2>
+                    <div>
+                        <div class="aside-brand-title">
+                            Customer Service Performance
+                        </div>
+                        <div class="aside-brand-subtitle">
+                            Monitoring System
+                        </div>
+                    </div>
+                </div>
 
-        <p class="subtitle">
-            Customer Service Performance Monitoring
-        </p>
+                <div class="aside-copy mt-5">
+                    <h1>Secure access to service analytics.</h1>
 
-        <form asp-controller="Account"
-              asp-action="Login"
-              method="post">
+                    <p>
+                        Monitor service efficiency, employee performance and
+                        operational hours through role-based reporting.
+                    </p>
 
-            @Html.AntiForgeryToken()
-
-            <div asp-validation-summary="ModelOnly"
-                 class="error">
+                    <ul class="aside-points">
+                        <li>Role-based dashboards and reports</li>
+                        <li>Live KPI and performance analytics</li>
+                        <li>Secure employee account access</li>
+                    </ul>
+                </div>
             </div>
 
-            <!-- Employee ID / Email -->
-            <label asp-for="EmployeeIdOrEmail">
-                Employee ID / Email
-            </label>
+            <div class="aside-foot">
+                Authorized personnel only
+            </div>
+        </aside>
 
-            <input asp-for="EmployeeIdOrEmail"
-                   placeholder="Enter Employee ID or Email" />
+        <section class="login-main">
 
-            <span asp-validation-for="EmployeeIdOrEmail"
-                  class="error">
-            </span>
+            <h2>Employee Sign In</h2>
 
-            <!-- Password -->
-            <label asp-for="Password">
-                Password
-            </label>
+            <p class="subtitle">
+                Customer Service Performance Monitoring System
+            </p>
 
-            <div class="password-wrap">
+            <form asp-controller="Account"
+                  asp-action="Login"
+                  method="post">
 
-                <input type="password"
-                       id="loginPassword"
-                       asp-for="Password"
-                       required />
+                @Html.AntiForgeryToken()
 
-                <button type="button"
-                        id="loginPasswordToggle"
-                        onclick="toggleLoginPassword()">
-                    Show
+                <div asp-validation-summary="ModelOnly"
+                     class="validation-summary">
+                </div>
+
+                <!-- Employee ID / Email -->
+                <label asp-for="EmployeeIdOrEmail">
+                    Employee ID / Email
+                </label>
+
+                <input asp-for="EmployeeIdOrEmail"
+                       class="form-control"
+                       autocomplete="username"
+                       placeholder="Enter Employee ID or Email" />
+
+                <span asp-validation-for="EmployeeIdOrEmail"
+                      class="error">
+                </span>
+
+                <!-- Password -->
+                <label asp-for="Password">
+                    Password
+                </label>
+
+                <div class="password-wrap">
+
+                    <input type="password"
+                           id="loginPassword"
+                           asp-for="Password"
+                           class="form-control"
+                           autocomplete="current-password"
+                           required />
+
+                    <button type="button"
+                            id="loginPasswordToggle"
+                            onclick="toggleLoginPassword()">
+                        Show
+                    </button>
+
+                </div>
+
+                <span asp-validation-for="Password"
+                      class="error">
+                </span>
+
+                <!-- Role Selection -->
+                <label asp-for="SelectedRole">
+                    Login As
+                </label>
+
+                <select asp-for="SelectedRole">
+                    <option value="">Select your role</option>
+
+                    @foreach (string role in (IEnumerable<string>)ViewBag.Roles)
+                    {
+                        <option value="@role">@role</option>
+                    }
+                </select>
+
+                <span asp-validation-for="SelectedRole"
+                      class="error">
+                </span>
+
+                <!-- Remember Me -->
+                <label class="remember">
+                    <input asp-for="RememberMe" />
+                    Remember me
+                </label>
+
+                <!-- Login Button -->
+                <button type="submit" class="submit-btn">
+                    Sign In
                 </button>
 
+            </form>
+
+            <div class="login-footer">
+                Customer Service Performance Monitoring System
+                <br />
+                &copy; @DateTime.Now.Year &middot; Authorized access only
             </div>
 
-            <span asp-validation-for="Password"
-                  class="error">
-            </span>
-
-            <!-- Role Selection -->
-            <label asp-for="SelectedRole">
-                Login As
-            </label>
-
-            <select asp-for="SelectedRole">
-
-                <option value="">Select your role</option>
-
-                @foreach (string role in (IEnumerable<string>)ViewBag.Roles)
-                {
-                    <option value="@role">@role</option>
-                }
-
-            </select>
-
-            <span asp-validation-for="SelectedRole"
-                  class="error">
-            </span>
-
-            <!-- Remember Me -->
-            <label class="remember">
-
-                <input asp-for="RememberMe" />
-
-                Remember me
-
-            </label>
-
-            <!-- Login Button -->
-            <button type="submit" class="submit-btn">
-                Sign In
-            </button>
-
-        </form>
-
-        <div class="footer">
-            Hyundai Customer Service Performance System
-        </div>
+        </section>
 
     </main>
 

@@ -1,11 +1,18 @@
 ﻿
+@{
+    var currentController =
+        ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <title>@ViewData["Title"] - Hyundai Performance Monitoring</title>
+    <title>@ViewData["Title"] - Customer Service Performance Monitoring System</title>
+
+    <meta name="description"
+          content="Customer service performance monitoring, employee analytics and operational reporting." />
 
     <script type="importmap"></script>
 
@@ -19,20 +26,36 @@
     <link rel="stylesheet"
           href="~/HyundaiPerformanceMonitoring.styles.css"
           asp-append-version="true" />
+
+    @await RenderSectionAsync("Styles", required: false)
 </head>
 
 <body>
 
+    <a class="visually-hidden-focusable" href="#mainContent">
+        Skip to content
+    </a>
+
     <header>
-        <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow mb-4">
-            <div class="container-fluid">
+        <nav class="navbar navbar-expand-xl app-navbar shadow-sm">
+            <div class="container-fluid px-3 px-lg-4">
 
                 <!-- Brand -->
-                <a class="navbar-brand fw-bold"
+                <a class="navbar-brand app-brand"
                    asp-controller="Home"
                    asp-action="Index">
-                    HYUNDAI
-                    <span class="text-info">PERFORMANCE</span>
+
+                    <span class="app-brand-mark">CS</span>
+
+                    <span class="app-brand-text">
+                        <span class="app-brand-title">
+                            Customer Service Performance
+                        </span>
+                        <span class="app-brand-subtitle">
+                            Monitoring System
+                        </span>
+                    </span>
+
                 </a>
 
                 <!-- Mobile menu -->
@@ -49,11 +72,11 @@
 
                 <div class="collapse navbar-collapse" id="mainNavbar">
 
-                    <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                    <ul class="navbar-nav me-auto mb-2 mb-xl-0">
 
                         <!-- Home -->
                         <li class="nav-item">
-                            <a class="nav-link"
+                            <a class="nav-link @(currentController == "Home" ? "active" : "")"
                                asp-controller="Home"
                                asp-action="Index">
                                 Home
@@ -66,7 +89,7 @@
                             @if (User.IsInRole("Admin"))
                             {
                                 <li class="nav-item">
-                                    <a class="nav-link"
+                                    <a class="nav-link @(currentController == "Dashboard" ? "active" : "")"
                                        asp-controller="Dashboard"
                                        asp-action="Admin">
                                         Dashboard
@@ -76,7 +99,7 @@
                             else if (User.IsInRole("Supervisor"))
                             {
                                 <li class="nav-item">
-                                    <a class="nav-link"
+                                    <a class="nav-link @(currentController == "Dashboard" ? "active" : "")"
                                        asp-controller="Dashboard"
                                        asp-action="Supervisor">
                                         Dashboard
@@ -86,7 +109,7 @@
                             else if (User.IsInRole("User"))
                             {
                                 <li class="nav-item">
-                                    <a class="nav-link"
+                                    <a class="nav-link @(currentController == "Dashboard" ? "active" : "")"
                                        asp-controller="Dashboard"
                                        asp-action="Employee">
                                         Dashboard
@@ -96,37 +119,37 @@
 
                             <!-- Service Performance -->
                             <li class="nav-item">
-                                <a class="nav-link"
+                                <a class="nav-link @(currentController == "Production" ? "active" : "")"
                                    asp-controller="Production"
                                    asp-action="Index">
-                                    Service Performance
+                                    Service Records
                                 </a>
                             </li>
 
                             <!-- Performance Comparison -->
                             <li class="nav-item">
-                                <a class="nav-link"
+                                <a class="nav-link @(currentController == "Performance" ? "active" : "")"
                                    asp-controller="Performance"
                                    asp-action="Index">
-                                    Performance Comparison
+                                    Performance
                                 </a>
                             </li>
 
                             <!-- Monthly Reports -->
                             <li class="nav-item">
-                                <a class="nav-link"
+                                <a class="nav-link @(currentController == "Report" ? "active" : "")"
                                    asp-controller="Report"
                                    asp-action="Index">
-                                    Monthly Reports
+                                    Reports
                                 </a>
                             </li>
 
                             <!-- Performance Alerts -->
                             <li class="nav-item">
-                                <a class="nav-link"
+                                <a class="nav-link @(currentController == "Alert" ? "active" : "")"
                                    asp-controller="Alert"
                                    asp-action="Index">
-                                    Performance Alerts
+                                    Alerts
                                 </a>
                             </li>
 
@@ -138,7 +161,7 @@
                                     <a class="nav-link"
                                        asp-controller="Production"
                                        asp-action="Create">
-                                        Add Service Record
+                                        Add Record
                                     </a>
                                 </li>
                             }
@@ -147,10 +170,10 @@
                             @if (User.IsInRole("Admin"))
                             {
                                 <li class="nav-item">
-                                    <a class="nav-link"
+                                    <a class="nav-link @(currentController == "Employee" ? "active" : "")"
                                        asp-controller="Employee"
                                        asp-action="Index">
-                                        Employee Management
+                                        Employees
                                     </a>
                                 </li>
                             }
@@ -158,7 +181,8 @@
 
                         <!-- Privacy -->
                         <li class="nav-item">
-                            <a class="nav-link"
+                            <a class="nav-link @(currentController == "Home" &&
+                                                 ViewContext.RouteData.Values["action"]?.ToString() == "Privacy" ? "active" : "")"
                                asp-controller="Home"
                                asp-action="Privacy">
                                 Privacy
@@ -168,17 +192,18 @@
                     </ul>
 
                     <!-- Account section -->
-                    <ul class="navbar-nav ms-auto align-items-lg-center">
+                    <ul class="navbar-nav ms-auto align-items-xl-center">
 
                         @if (User.Identity?.IsAuthenticated == true)
                         {
                             <li class="nav-item">
-                                <span class="navbar-text text-light me-lg-3">
-                                    Welcome, @User.Identity.Name
+                                <span class="app-user me-xl-3">
+                                    <span class="app-user-label">Welcome</span>
+                                    <strong>@User.Identity.Name</strong>
                                 </span>
                             </li>
 
-                            <li class="nav-item mt-2 mt-lg-0">
+                            <li class="nav-item mt-2 mt-xl-0">
                                 <form asp-controller="Account"
                                       asp-action="Logout"
                                       method="post">
@@ -186,8 +211,8 @@
                                     @Html.AntiForgeryToken()
 
                                     <button type="submit"
-                                            class="btn btn-outline-light btn-sm">
-                                        Logout
+                                            class="btn btn-app-signout">
+                                        Sign Out
                                     </button>
 
                                 </form>
@@ -196,10 +221,10 @@
                         else
                         {
                             <li class="nav-item">
-                                <a class="btn btn-info btn-sm"
+                                <a class="btn btn-app-signin"
                                    asp-controller="Account"
                                    asp-action="Login">
-                                    Employee Login
+                                    Employee Sign In
                                 </a>
                             </li>
                         }
@@ -212,7 +237,7 @@
     </header>
 
     <!-- Main content -->
-    <div class="container-fluid px-3 px-md-4">
+    <div class="container-fluid px-3 px-lg-4" id="mainContent">
 
         <main role="main" class="pb-4">
             @RenderBody()
@@ -221,9 +246,17 @@
     </div>
 
     <!-- Footer -->
-    <footer class="border-top bg-light text-muted py-3 mt-4">
-        <div class="container text-center">
-            &copy; 2026 Hyundai Customer Service Performance Monitoring
+    <footer class="app-footer">
+        <div class="container-fluid px-3 px-lg-4">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <span>
+                    &copy; @DateTime.Now.Year
+                    <strong>Customer Service Performance Monitoring System</strong>
+                </span>
+                <span class="app-footer-meta">
+                    Secure role-based operational analytics
+                </span>
+            </div>
         </div>
     </footer>
 

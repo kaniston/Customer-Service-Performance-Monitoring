@@ -1,5 +1,5 @@
-﻿
-using System;
+﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Security.Claims;
 using System.Threading.Tasks;
@@ -21,44 +21,92 @@ namespace HyundaiPerformanceMonitoring.Controllers
             _context = context;
         }
 
+        [HttpGet]
+        public IActionResult Index()
+        {
+            if (User.IsInRole("Admin"))
+            {
+                return RedirectToAction(nameof(Admin));
+            }
+
+            if (User.IsInRole("Supervisor"))
+            {
+                return RedirectToAction(nameof(Supervisor));
+            }
+
+            if (User.IsInRole("User"))
+            {
+                return RedirectToAction(nameof(Employee));
+            }
+
+            return Forbid();
+        }
+
         // ADMIN DASHBOARD
         [HttpGet]
         [Authorize(Roles = "Admin")]
-        public async Task<IActionResult> Admin()
+        public async Task<IActionResult> Admin(
+            DateTime? fromDate,
+            DateTime? toDate,
+            string? employeeUserId,
+            string? range)
         {
-            return await LoadDashboardAsync("Administrator");
+            return await LoadDashboardAsync(
+                "Administrator",
+                fromDate,
+                toDate,
+                employeeUserId,
+                range);
         }
 
         // SUPERVISOR DASHBOARD
         [HttpGet]
         [Authorize(Roles = "Supervisor")]
-        public async Task<IActionResult> Supervisor()
+        public async Task<IActionResult> Supervisor(
+            DateTime? fromDate,
+            DateTime? toDate,
+            string? employeeUserId,
+            string? range)
         {
-            return await LoadDashboardAsync("Supervisor");
+            return await LoadDashboardAsync(
+                "Supervisor",
+                fromDate,
+                toDate,
+                employeeUserId,
+                range);
         }
 
         // EMPLOYEE DASHBOARD
         [HttpGet]
         [Authorize(Roles = "User")]
-        public async Task<IActionResult> Employee()
+        public async Task<IActionResult> Employee(
+            DateTime? fromDate,
+            DateTime? toDate,
+            string? employeeUserId,
+            string? range)
         {
-            return await LoadDashboardAsync("Employee");
+            return await LoadDashboardAsync(
+                "Employee",
+                fromDate,
+                toDate,
+                employeeUserId,
+                range);
         }
 
-        // LOAD DASHBOARD DATA
         private async Task<IActionResult> LoadDashboardAsync(
-            string role)
+            string role,
+            DateTime? fromDate,
+            DateTime? toDate,
+            string? employeeUserId,
+            string? range)
         {
-            // Get logged-in user ID.
-            var userId = User.FindFirstValue(
-                ClaimTypes.NameIdentifier);
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
             if (string.IsNullOrWhiteSpace(userId))
             {
                 return Forbid();
             }
 
-            // Verify current account.
             var currentUser = await _context.Users
                 .AsNoTracking()
                 .FirstOrDefaultAsync(u => u.Id == userId);
@@ -68,52 +116,38 @@ namespace HyundaiPerformanceMonitoring.Controllers
                 return Forbid();
             }
 
-            // Active employees.
+            // ==========================================
+            // ROLE-BASED DATA ACCESS
+            // ==========================================
+
             var employeeQuery = _context.Users
                 .AsNoTracking()
                 .Where(u => u.IsActive)
                 .AsQueryable();
 
-            // Service records belonging to active employees.
             var recordQuery = _context.ProductionRecords
-                .Include(r => r.Employee)
                 .AsNoTracking()
-                .Where(r =>
-                    r.Employee != null &&
-                    r.Employee.IsActive)
+                .Where(r => r.Employee != null && r.Employee.IsActive)
                 .AsQueryable();
-
-            // ==========================================
-            // ROLE-BASED DATA ACCESS
-            // ==========================================
 
             if (role == "Administrator")
             {
-                // Admin can view all active employees
-                // and their service records.
+                // Administrators can see all active employees and records.
             }
             else if (role == "Supervisor")
             {
-                if (!string.IsNullOrWhiteSpace(
-                    currentUser.Department))
+                if (!string.IsNullOrWhiteSpace(currentUser.Department))
                 {
-                    // Supervisor sees active employees
-                    // from their own department.
                     employeeQuery = employeeQuery.Where(
-                        u => u.Department ==
-                             currentUser.Department);
+                        u => u.Department == currentUser.Department);
 
                     recordQuery = recordQuery.Where(
                         r => r.Employee != null &&
-                        r.Employee.Department ==
-                        currentUser.Department);
+                             r.Employee.Department == currentUser.Department);
                 }
                 else
                 {
-                    // Supervisor without a department
-                    // sees only personal information.
-                    employeeQuery = employeeQuery.Where(
-                        u => u.Id == userId);
+                    employeeQuery = employeeQuery.Where(u => u.Id == userId);
 
                     recordQuery = recordQuery.Where(
                         r => r.EmployeeUserId == userId);
@@ -121,9 +155,7 @@ namespace HyundaiPerformanceMonitoring.Controllers
             }
             else if (role == "Employee")
             {
-                // Employee sees only personal information.
-                employeeQuery = employeeQuery.Where(
-                    u => u.Id == userId);
+                employeeQuery = employeeQuery.Where(u => u.Id == userId);
 
                 recordQuery = recordQuery.Where(
                     r => r.EmployeeUserId == userId);
@@ -133,316 +165,280 @@ namespace HyundaiPerformanceMonitoring.Controllers
                 return Forbid();
             }
 
-            // Retrieve authorized employees.
-            var employees = await employeeQuery
+            var authorizedEmployees = await employeeQuery
                 .OrderBy(u => u.FullName)
                 .ToListAsync();
 
-            // Retrieve authorized service records.
-            var records = await recordQuery
-                .OrderByDescending(r => r.ServiceDate)
-                .ToListAsync();
-
             // ==========================================
-            // 1. MAIN DASHBOARD STATISTICS
+            // EMPLOYEE FILTER
             // ==========================================
 
-            ViewBag.Role = role;
+            string? selectedEmployeeUserId = null;
+            string filterError = string.Empty;
 
-            ViewBag.EmployeeCount = employees.Count;
-
-            ViewBag.TotalRecords = records.Count;
-
-            ViewBag.TotalRequests =
-                records.Sum(r => r.TotalRequests);
-
-            ViewBag.CompletedRequests =
-                records.Sum(r => r.CompletedRequests);
-
-            ViewBag.PendingRequests =
-                records.Sum(r => r.PendingRequests);
-
-            ViewBag.AverageSatisfaction =
-                records.Count > 0
-                ? records.Average(
-                    r => r.CustomerSatisfaction)
-                : 0m;
-
-            ViewBag.AverageOEE =
-                records.Count > 0
-                ? records.Average(r => r.OEE)
-                : 0m;
-
-            ViewBag.AverageAvailability =
-                records.Count > 0
-                ? records.Average(r => r.Availability)
-                : 0m;
-
-            ViewBag.AverageProductivity =
-                records.Count > 0
-                ? records.Average(r => r.Productivity)
-                : 0m;
-
-            ViewBag.AverageQuality =
-                records.Count > 0
-                ? records.Average(r => r.Quality)
-                : 0m;
-
-            // ==========================================
-            // 2. EMPLOYEE PERFORMANCE COMPARISON
-            // ==========================================
-
-            var employeePerformance = records
-                .Where(r => r.Employee != null)
-                .GroupBy(r => r.EmployeeUserId)
-                .Select(group => new
-                {
-                    EmployeeName =
-                        group.First().Employee!.FullName,
-
-                    EmployeeId =
-                        group.First().Employee!.EmployeeId,
-
-                    Department =
-                        group.First().Employee!.Department,
-
-                    TotalRecords = group.Count(),
-
-                    TotalRequests =
-                        group.Sum(r => r.TotalRequests),
-
-                    CompletedRequests =
-                        group.Sum(r => r.CompletedRequests),
-
-                    PendingRequests =
-                        group.Sum(r => r.PendingRequests),
-
-                    AverageOEE =
-                        group.Average(r => r.OEE),
-
-                    AverageSatisfaction =
-                        group.Average(
-                            r => r.CustomerSatisfaction)
-                })
-                .OrderByDescending(x => x.AverageOEE)
-                .ToList();
-
-            ViewBag.EmployeePerformance =
-                employeePerformance;
-
-            // ==========================================
-            // 3. TOP FIVE PERFORMERS
-            // ==========================================
-
-            ViewBag.TopPerformers = employeePerformance
-                .Take(5)
-                .ToList();
-
-            // ==========================================
-            // 4. DEPARTMENT-WISE PERFORMANCE
-            // ==========================================
-
-            var departmentPerformance = records
-                .Where(r => r.Employee != null)
-                .GroupBy(r =>
-                    string.IsNullOrWhiteSpace(
-                        r.Employee!.Department)
-                        ? "Unassigned"
-                        : r.Employee.Department)
-                .Select(group => new
-                {
-                    Department = group.Key,
-
-                    EmployeeCount = group
-                        .Select(r => r.EmployeeUserId)
-                        .Distinct()
-                        .Count(),
-
-                    TotalRecords = group.Count(),
-
-                    TotalRequests =
-                        group.Sum(r => r.TotalRequests),
-
-                    CompletedRequests =
-                        group.Sum(r => r.CompletedRequests),
-
-                    PendingRequests =
-                        group.Sum(r => r.PendingRequests),
-
-                    AverageOEE =
-                        group.Average(r => r.OEE),
-
-                    AverageSatisfaction =
-                        group.Average(
-                            r => r.CustomerSatisfaction)
-                })
-                .OrderByDescending(x => x.AverageOEE)
-                .ToList();
-
-            ViewBag.DepartmentPerformance =
-                departmentPerformance;
-
-            // ==========================================
-            // 5. PERFORMANCE ALERT OVERVIEW
-            // ==========================================
-
-            int criticalAlerts = 0;
-            int warningAlerts = 0;
-
-            foreach (var record in records)
+            if (role == "Employee")
             {
-                // Availability.
-                AddAlert(
-                    record.Availability < 85,
-                    record.Availability < 70,
-                    ref criticalAlerts,
-                    ref warningAlerts);
-
-                // Productivity.
-                AddAlert(
-                    record.Productivity < 80,
-                    record.Productivity < 60,
-                    ref criticalAlerts,
-                    ref warningAlerts);
-
-                // Quality.
-                AddAlert(
-                    record.Quality < 90,
-                    record.Quality < 75,
-                    ref criticalAlerts,
-                    ref warningAlerts);
-
-                // Customer satisfaction.
-                AddAlert(
-                    record.CustomerSatisfaction < 3.5m,
-                    record.CustomerSatisfaction < 2.5m,
-                    ref criticalAlerts,
-                    ref warningAlerts);
-
-                // Pending requests.
-                AddAlert(
-                    record.PendingRequests > 10,
-                    record.PendingRequests > 20,
-                    ref criticalAlerts,
-                    ref warningAlerts);
-
-                // Rework rate.
-                if (record.CompletedRequests > 0)
+                // An employee can never widen access through a query string.
+                selectedEmployeeUserId = userId;
+            }
+            else if (!string.IsNullOrWhiteSpace(employeeUserId))
+            {
+                if (authorizedEmployees.Any(u => u.Id == employeeUserId))
                 {
-                    decimal reworkRate =
-                        (decimal)record.ReworkCount /
-                        record.CompletedRequests * 100;
-
-                    AddAlert(
-                        reworkRate > 10,
-                        reworkRate > 20,
-                        ref criticalAlerts,
-                        ref warningAlerts);
+                    selectedEmployeeUserId = employeeUserId;
+                }
+                else
+                {
+                    filterError =
+                        "The selected employee is not available within your access scope.";
                 }
             }
 
-            ViewBag.CriticalAlerts = criticalAlerts;
-
-            ViewBag.WarningAlerts = warningAlerts;
-
-            ViewBag.TotalAlerts =
-                criticalAlerts + warningAlerts;
-
-            // ==========================================
-            // 6. DAILY PERFORMANCE TRENDS
-            // ==========================================
-
-            ViewBag.DailyTrends = records
-                .GroupBy(r => r.ServiceDate.Date)
-                .Select(group => new
-                {
-                    ServiceDate = group.Key,
-
-                    TotalRequests =
-                        group.Sum(r => r.TotalRequests),
-
-                    CompletedRequests =
-                        group.Sum(r => r.CompletedRequests),
-
-                    AverageOEE =
-                        group.Average(r => r.OEE),
-
-                    AverageSatisfaction =
-                        group.Average(
-                            r => r.CustomerSatisfaction)
-                })
-                .OrderByDescending(x => x.ServiceDate)
-                .ToList();
-
-            // ==========================================
-            // 7. MONTHLY PERFORMANCE TRENDS
-            // ==========================================
-
-            ViewBag.MonthlyTrends = records
-                .GroupBy(r => new
-                {
-                    r.ServiceDate.Year,
-                    r.ServiceDate.Month
-                })
-                .Select(group => new
-                {
-                    Year = group.Key.Year,
-
-                    Month = group.Key.Month,
-
-                    MonthLabel = new DateTime(
-                        group.Key.Year,
-                        group.Key.Month,
-                        1).ToString("MMM yyyy"),
-
-                    SortDate = new DateTime(
-                        group.Key.Year,
-                        group.Key.Month,
-                        1),
-
-                    TotalRequests =
-                        group.Sum(r => r.TotalRequests),
-
-                    CompletedRequests =
-                        group.Sum(r => r.CompletedRequests),
-
-                    AverageOEE =
-                        group.Average(r => r.OEE),
-
-                    AverageSatisfaction =
-                        group.Average(
-                            r => r.CustomerSatisfaction)
-                })
-                .OrderBy(x => x.SortDate)
-                .ToList();
-
-            // Display the dashboard.
-            return View("Index");
-        }
-
-        // ==========================================
-        // ALERT COUNT HELPER
-        // ==========================================
-
-        private static void AddAlert(
-            bool condition,
-            bool isCritical,
-            ref int critical,
-            ref int warning)
-        {
-            if (!condition)
+            if (selectedEmployeeUserId != null)
             {
-                return;
+                recordQuery = recordQuery.Where(
+                    r => r.EmployeeUserId == selectedEmployeeUserId);
             }
 
-            if (isCritical)
+            // ==========================================
+            // DATE FILTER + QUICK RANGES
+            // ==========================================
+
+            var (effectiveFrom, effectiveTo, activeRange) =
+                ResolveDateRange(range, fromDate, toDate);
+
+            bool invalidDateRange =
+                effectiveFrom.HasValue &&
+                effectiveTo.HasValue &&
+                effectiveFrom.Value.Date > effectiveTo.Value.Date;
+
+            if (invalidDateRange)
             {
-                critical++;
+                filterError = "From Date cannot be later than To Date.";
+
+                // Never display unfiltered data for an invalid range.
+                recordQuery = recordQuery.Where(r => false);
             }
             else
             {
-                warning++;
+                if (effectiveFrom.HasValue)
+                {
+                    var startDate = effectiveFrom.Value.Date;
+
+                    recordQuery = recordQuery.Where(
+                        r => r.ServiceDate >= startDate);
+                }
+
+                if (effectiveTo.HasValue)
+                {
+                    var endDate = effectiveTo.Value.Date;
+
+                    if (endDate == DateTime.MaxValue.Date)
+                    {
+                        recordQuery = recordQuery.Where(
+                            r => r.ServiceDate <= endDate);
+                    }
+                    else
+                    {
+                        var endDateExclusive = endDate.AddDays(1);
+
+                        recordQuery = recordQuery.Where(
+                            r => r.ServiceDate < endDateExclusive);
+                    }
+                }
             }
+
+            var records = await recordQuery
+                .OrderByDescending(r => r.ServiceDate)
+                .ThenByDescending(r => r.Id)
+                .ToListAsync();
+
+            // ==========================================
+            // KPIs
+            // ==========================================
+
+            int totalRequests = records.Sum(r => r.TotalRequests);
+            int completedRequests = records.Sum(r => r.CompletedRequests);
+            int pendingRequests = records.Sum(r => r.PendingRequests);
+
+            decimal productiveHours = Math.Round(
+                records.Sum(r => r.ProductiveHours), 2);
+
+            decimal downtimeHours = Math.Round(
+                records.Sum(r => r.DowntimeHours), 2);
+
+            // Each employee contributes exactly one efficiency value.
+            var employeeEfficiencies = records
+                .GroupBy(r => r.EmployeeUserId)
+                .Select(group => Math.Round(
+                    CalculateServiceEfficiency(
+                        group.Sum(r => r.WorkingHours),
+                        group.Sum(r => r.DowntimeHours),
+                        group.Sum(r => r.TargetRequests),
+                        group.Sum(r => r.CompletedRequests),
+                        group.Sum(r => r.ReworkCount)),
+                    2))
+                .ToList();
+
+            decimal averageServiceEfficiency =
+                employeeEfficiencies.Count > 0
+                    ? Math.Round(employeeEfficiencies.Average(), 2)
+                    : 0m;
+
+            var model = new DashboardViewModel
+            {
+                Role = role,
+                FromDate = effectiveFrom?.ToString("yyyy-MM-dd")
+                    ?? string.Empty,
+                ToDate = effectiveTo?.ToString("yyyy-MM-dd")
+                    ?? string.Empty,
+                ActiveRange = activeRange,
+                FilterError = filterError,
+                HasDateFilter = effectiveFrom.HasValue || effectiveTo.HasValue,
+                SelectedEmployeeUserId =
+                    selectedEmployeeUserId ?? string.Empty,
+                EmployeeOptions = authorizedEmployees
+                    .Select(u => new DashboardEmployeeOption
+                    {
+                        UserId = u.Id,
+                        EmployeeName = u.FullName,
+                        EmployeeId = u.EmployeeId,
+                        Department = u.Department ?? string.Empty
+                    })
+                    .ToList(),
+                Kpis = new DashboardKpiSummary
+                {
+                    TotalRequests = totalRequests,
+                    CompletedRequests = completedRequests,
+                    PendingRequests = pendingRequests,
+                    AverageServiceEfficiency = averageServiceEfficiency,
+                    TotalProductiveHours = productiveHours,
+                    TotalDowntimeHours = downtimeHours
+                },
+                RecentRecords = records
+                    .Take(10)
+                    .Select(r => new DashboardRecentRecord
+                    {
+                        ServiceDate = r.ServiceDate,
+                        TotalRequests = r.TotalRequests,
+                        CompletedRequests = r.CompletedRequests,
+                        PendingRequests = r.PendingRequests,
+                        ServiceEfficiency = Math.Round(
+                            CalculateServiceEfficiency(
+                                r.WorkingHours,
+                                r.DowntimeHours,
+                                r.TargetRequests,
+                                r.CompletedRequests,
+                                r.ReworkCount),
+                            2)
+                    })
+                    .ToList(),
+                Charts = new DashboardChartData
+                {
+                    // The data model supports exactly two request states:
+                    // completed and pending. No separate status exists.
+                    RequestStatusLabels = new List<string>
+                    {
+                        "Completed",
+                        "Pending"
+                    },
+                    RequestStatusValues = new List<int>
+                    {
+                        completedRequests,
+                        pendingRequests
+                    },
+                    OperationalLabels = new List<string>
+                    {
+                        "Productive Hours",
+                        "Downtime Hours"
+                    },
+                    OperationalValues = new List<decimal>
+                    {
+                        productiveHours,
+                        downtimeHours
+                    }
+                }
+            };
+
+            return View("Index", model);
+        }
+
+        // ==========================================
+        // DATE RANGE HELPERS
+        // ==========================================
+
+        private static (
+            DateTime? From,
+            DateTime? To,
+            string ActiveRange) ResolveDateRange(
+                string? range,
+                DateTime? fromDate,
+                DateTime? toDate)
+        {
+            string normalized = (range ?? string.Empty)
+                .Trim()
+                .ToLowerInvariant();
+
+            DateTime today = DateTime.Today;
+
+            switch (normalized)
+            {
+                case "today":
+                    return (today, today, "today");
+
+                case "week":
+                    // Monday through today.
+                    int daysSinceMonday =
+                        ((int)today.DayOfWeek + 6) % 7;
+
+                    return (
+                        today.AddDays(-daysSinceMonday),
+                        today,
+                        "week");
+
+                case "month":
+                    return (
+                        new DateTime(today.Year, today.Month, 1),
+                        today,
+                        "month");
+
+                default:
+                    bool hasDate = fromDate.HasValue || toDate.HasValue;
+
+                    return (
+                        fromDate,
+                        toDate,
+                        hasDate ? "custom" : "all");
+            }
+        }
+
+        private static decimal CalculateServiceEfficiency(
+            decimal workingHours,
+            decimal downtimeHours,
+            int targetRequests,
+            int completedRequests,
+            int reworkCount)
+        {
+            decimal availability = workingHours > 0
+                ? (workingHours - downtimeHours) /
+                  workingHours * 100m
+                : 0m;
+
+            decimal performance = targetRequests > 0
+                ? Math.Min(
+                    100m,
+                    (decimal)completedRequests /
+                    targetRequests * 100m)
+                : 0m;
+
+            decimal quality = completedRequests > 0
+                ? Math.Max(
+                    0m,
+                    (decimal)(completedRequests - reworkCount) /
+                    completedRequests * 100m)
+                : 0m;
+
+            return availability * performance * quality / 10000m;
         }
     }
 }

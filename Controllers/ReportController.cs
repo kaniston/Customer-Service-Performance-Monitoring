@@ -267,7 +267,7 @@ namespace HyundaiPerformanceMonitoring.Controllers
                         "Monthly Summary");
 
                 summary.Cell("A1").Value =
-                    "HYUNDAI CUSTOMER SERVICE";
+                    "CUSTOMER SERVICE PERFORMANCE";
 
                 summary.Cell("A2").Value =
                     "MONTHLY PERFORMANCE REPORT";
@@ -464,7 +464,7 @@ namespace HyundaiPerformanceMonitoring.Controllers
                 workbook.SaveAs(stream);
 
                 string fileName =
-                    $"Hyundai_Monthly_Report_{selectedYear}_{selectedMonth:00}.xlsx";
+                    $"CustomerService_Monthly_Report_{selectedYear}_{selectedMonth:00}.xlsx";
 
                 return File(
                     stream.ToArray(),
